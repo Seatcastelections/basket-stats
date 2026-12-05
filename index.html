@@ -229,7 +229,7 @@ justify-content: center;
 <div class="mt-6 bg-gray-800 p-4 rounded-lg shadow">
   <h2 class="text-lg font-bold mb-3 border-b border-gray-700 pb-2">Team Totals</h2>
   <div class="overflow-x-auto"><table class="w-full text-sm text-left border-collapse">
-    <thead class="bg-gray-700 text-gray-300"><tr><th class="p-2 border border-gray-600">PTS</th><th class="p-2 border border-gray-600">FG</th><th class="p-2 border border-gray-600">FG%</th><th class="p-2 border border-gray-600">3PT</th><th class="p-2 border border-gray-600">3P%</th><th class="p-2 border border-gray-600">FT</th><th class="p-2 border border-gray-600">FT%</th><th class="p-2 border border-gray-600">REB</th><th class="p-2 border border-gray-600">AST</th><th class="p-2 border border-gray-600">TO</th><th class="p-2 border border-gray-600">STL</th><th class="p-2 border border-gray-600">BLK</th></tr></thead>
+    <thead class="bg-gray-700 text-gray-300"><tr><th class="p-2 border border-gray-600">PTS</th><th class="p-2 border border-gray-600">FG</th><th class="p-2 border border-gray-600">FG%</th><th class="p-2 border border-gray-600">3PT</th><th class="p-2 border border-gray-600">3P%</th><th class="p-2 border border-gray-600">FT</th><th class="p-2 border border-gray-600">FT%</th><th class="p-2 border border-gray-600">REB</th><th class="p-2 border border-gray-600">AST</th><th class="p-2 border border-gray-600">TO</th><th class="p-2 border border-gray-600">STL</th><th class="p-2 border border-gray-600">BLK</th><th class="p-2 border border-gray-600">PF</th><th class="p-2 border border-gray-600">Fouls Drawn</th><th class="p-2 border border-gray-600">Paint PTS</th><th class="p-2 border border-gray-600">Loose Balls</th><th class="p-2 border border-gray-600">+/- Sum</th></tr></thead>
     <tbody id="teamTotalsBody"></tbody>
   </table></div>
 </div>
@@ -642,6 +642,7 @@ function loadTeam() {
   }));
   selectedPlayerId = players.length ? players[0].id : 1;
   passes = [];
+  teamStats = {secondChancePoints:0,fastBreakPoints:0,looseBallRecoveries:0,paintPoints:0,looseBallsLost:0};
   document.getElementById('teamStatus').textContent = 'Loaded roster: ' + name + '. Game statistics have been reset.';
   render();
 }
@@ -743,7 +744,7 @@ function saveGame() {
   const snapshot = snapshotCurrentGame();
   gameHistory.unshift(snapshot);
   localStorage.setItem('basketballGameHistory', JSON.stringify(gameHistory));
-  localStorage.setItem('basketballGameStats', JSON.stringify({players, passes}));
+  localStorage.setItem('basketballGameStats', JSON.stringify({players, passes, teamStats}));
   renderGameHistory();
   const status = document.getElementById('exportStatus');
   if (status) status.textContent = 'Saved "' + snapshot.name + '" to game history.';
@@ -818,7 +819,7 @@ function renderTeamTotals() {
     <td class="p-2 border border-gray-700">${t.tpm}/${t.tpa}</td><td class="p-2 border border-gray-700">${pct(t.tpm,t.tpa)}</td>
     <td class="p-2 border border-gray-700">${t.ftm}/${t.fta}</td><td class="p-2 border border-gray-700">${pct(t.ftm,t.fta)}</td>
     <td class="p-2 border border-gray-700">${t.oreb+t.dreb}</td><td class="p-2 border border-gray-700">${t.ast}</td>
-    <td class="p-2 border border-gray-700">${t.to}</td><td class="p-2 border border-gray-700">${t.stl}</td><td class="p-2 border border-gray-700">${t.blk}</td>
+    <td class="p-2 border border-gray-700">${t.to}</td><td class="p-2 border border-gray-700">${t.stl}</td><td class="p-2 border border-gray-700">${t.blk}</td><td class="p-2 border border-gray-700">${t.pf}</td><td class="p-2 border border-gray-700">${t.foulsDrawn}</td><td class="p-2 border border-gray-700">${t.paintPoints}</td><td class="p-2 border border-gray-700">${t.looseBallsRecovered}</td><td class="p-2 border border-gray-700">${t.plusMinus}</td>
   </tr>`;
 }
 function renderShotChart() {
