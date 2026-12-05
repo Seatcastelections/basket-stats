@@ -604,7 +604,7 @@ function generatePlayerEmail() {
   const body='Hi '+recipient+',\n\nHere is a summary of '+p.name+'’s performance from the game. '+p.name+' recorded '+highlight+'.\n\n' +
     'PLAYING TIME: '+formatDuration(t.total)+'\nPOINTS: '+p.pts+'\nFIELD GOALS: '+p.fgm+'/'+p.fga+' ('+pct(p.fgm,p.fga)+')\n' +
     'THREE-POINTERS: '+p.tpm+'/'+p.tpa+' ('+pct(p.tpm,p.tpa)+')\nFREE THROWS: '+p.ftm+'/'+p.fta+' ('+pct(p.ftm,p.fta)+')\n' +
-    'REBOUNDS: '+reb+' (Offensive: '+p.oreb+', Defensive: '+p.dreb+')\nASSISTS: '+p.ast+'\nTURNOVERS: '+p.to+'\nSTEALS: '+p.stl+'\nBLOCKS: '+p.blk+'\n' +
+    'REBOUNDS: '+reb+' (Offensive: '+p.oreb+', Defensive: '+p.dreb+')\nASSISTS: '+p.ast+'\nTURNOVERS: '+p.to+'\nSTEALS: '+p.stl+'\nBLOCKS: '+p.blk+'\nFOULS DRAWN: '+(p.foulsDrawn||0)+'\nPOINTS IN PAINT: '+(p.paintPoints||0)+'\nLOOSE BALLS RECOVERED: '+(p.looseBallsRecovered||0)+'\nPLUS/MINUS: '+(p.plusMinus||0)+'\n' +
     'PASSES RECORDED: '+passes.filter(x=>x.from===p.id).length+' as passer; '+passes.filter(x=>x.to===p.id).length+' as receiver.\n\n' +
     'Thank you,\nBasketball Stat Tracker';
   document.getElementById('emailSubject').value=subject;
@@ -792,10 +792,10 @@ function downloadText(filename, textContent, mime) {
 }
 function csvCell(value) { return '"' + String(value ?? '').replace(/"/g,'""') + '"'; }
 function exportAllCSV() {
-  const rows = [['Game','Saved At','Player #','Player','MIN','PTS','FGM','FGA','FG%','2PM','2PA','2P%','3PM','3PA','3P%','FTM','FTA','FT%','OREB','DREB','REB','AST','TO','STL','BLK','DEF','PF','Shots JSON','Passes JSON']];
+  const rows = [['Game','Saved At','Player #','Player','MIN','PTS','Fouls Drawn','Player Paint PTS','Loose Balls Recovered','Plus Minus','FGM','FGA','FG%','2PM','2PA','2P%','3PM','3PA','3P%','FTM','FTA','FT%','OREB','DREB','REB','AST','TO','STL','BLK','DEF','PF','Shots JSON','Passes JSON']];
   allExportGames().forEach(g => (g.players || []).forEach(p => {
     const pct = (m,a) => a ? (100*m/a).toFixed(1) : '';
-    rows.push([g.name,g.savedAt,p.num,p.name,p.min,p.pts,p.fgm,p.fga,pct(p.fgm,p.fga),
+    rows.push([g.name,g.savedAt,p.num,p.name,p.min,p.pts,p.foulsDrawn||0,p.paintPoints||0,p.looseBallsRecovered||0,p.plusMinus||0,p.fgm,p.fga,pct(p.fgm,p.fga),
       (p.fgm||0)-(p.tpm||0),(p.fga||0)-(p.tpa||0),pct((p.fgm||0)-(p.tpm||0),(p.fga||0)-(p.tpa||0)),
       p.tpm,p.tpa,pct(p.tpm,p.tpa),p.ftm,p.fta,pct(p.ftm,p.fta),p.oreb,p.dreb,(p.oreb||0)+(p.dreb||0),
       p.ast,p.to,p.stl,p.blk,p.def,p.pf,JSON.stringify(p.shots||[]),JSON.stringify(g.passes||[])]);
