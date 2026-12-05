@@ -224,6 +224,7 @@ justify-content: center;
   </table></div>
 </div>
 
+<div class="mt-6 bg-gray-800 p-4 rounded-lg shadow"><h2 class="text-lg font-bold mb-3">Team Game Stats</h2><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2"><label>Second-chance points<input id="teamSecondChancePoints" type="number" min="0" onchange="updateTeamStat('secondChancePoints',this.value)" class="mt-1 w-full bg-gray-700 p-2 rounded"></label><label>Fast-break points<input id="teamFastBreakPoints" type="number" min="0" onchange="updateTeamStat('fastBreakPoints',this.value)" class="mt-1 w-full bg-gray-700 p-2 rounded"></label><label>Loose-ball recoveries<input id="teamLooseBallRecoveries" type="number" min="0" onchange="updateTeamStat('looseBallRecoveries',this.value)" class="mt-1 w-full bg-gray-700 p-2 rounded"></label><label>Points in paint<input id="teamPaintPoints" type="number" min="0" onchange="updateTeamStat('paintPoints',this.value)" class="mt-1 w-full bg-gray-700 p-2 rounded"></label><label>Loose balls lost<input id="teamLooseBallsLost" type="number" min="0" onchange="updateTeamStat('looseBallsLost',this.value)" class="mt-1 w-full bg-gray-700 p-2 rounded"></label></div><p id="teamAverages" class="text-sm text-gray-300 mt-3"></p></div>
 <!-- Team totals -->
 <div class="mt-6 bg-gray-800 p-4 rounded-lg shadow">
   <h2 class="text-lg font-bold mb-3 border-b border-gray-700 pb-2">Team Totals</h2>
@@ -352,10 +353,11 @@ min: '00:00',
 quarterMinutes: [0, 0, 0, 0], stints: [], activeStint: null, ftm: 0, fta: 0,
 pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0,
 ast: 0, to: 0, rebAtt: 0, oreb: 0, dreb: 0,
-stl: 0, blk: 0, def: 0, pf: 0, shots: []
+stl: 0, blk: 0, def: 0, pf: 0, foulsDrawn:0, paintPoints:0, looseBallsRecovered:0, plusMinus:0, shots: []
 }));
 let selectedPlayerId = 1;
 let passes = [];
+let teamStats = {secondChancePoints:0,fastBreakPoints:0,looseBallRecoveries:0,paintPoints:0,looseBallsLost:0};
 let undoStacks = {minutes:[], passing:[], freeThrows:[], shooting:[], boxScore:[]};
 let gameHistory = JSON.parse(localStorage.getItem('basketballGameHistory') || '[]');
 let savedTeams = JSON.parse(localStorage.getItem('basketballSavedTeams') || '{}');
@@ -420,6 +422,7 @@ renderTeamTotals();
 renderShotChart();
 if (!document.getElementById('statsPage')?.classList.contains('hidden')) renderFullStats();
 if (!document.getElementById('emailPage')?.classList.contains('hidden')) { populateEmailPlayers(); generatePlayerEmail(); }
+saveCurrentSession();
 }
 
 
@@ -728,11 +731,13 @@ ${s.isFadeaway ? 'F' : (s.make ? 'O' : 'X')}
 `).join('');
 }
 
+function saveCurrentSession() { try { localStorage.setItem('basketballGameStats', JSON.stringify({players,passes,teamStats})); } catch(e) {} }
+function updateTeamStat(key,value) { teamStats[key]=Math.max(0,Number(value)||0); renderTeamTotals(); saveCurrentSession(); }
 function snapshotCurrentGame() {
   return { name: (document.getElementById('gameName')?.value || '').trim() || 'Basketball Game',
     savedAt: new Date().toISOString(),
     players: JSON.parse(JSON.stringify(players)),
-    passes: JSON.parse(JSON.stringify(passes)) };
+    passes: JSON.parse(JSON.stringify(passes)), teamStats: JSON.parse(JSON.stringify(teamStats)) };
 }
 function saveGame() {
   const snapshot = snapshotCurrentGame();
@@ -764,6 +769,7 @@ function loadHistoryGame(index) {
   if (!g || !confirm('Load this saved game? It will replace the current session. Save the current game first if you need it.')) return;
   players = JSON.parse(JSON.stringify(g.players || [])).map((p,i)=>({...p,stints:p.stints||[],activeStint:p.activeStint||null}));
   passes = JSON.parse(JSON.stringify(g.passes || []));
+  teamStats = {...teamStats,...(g.teamStats||{})};
   selectedPlayerId = players.length ? players[0].id : 1;
   render();
 }
@@ -801,7 +807,7 @@ function exportAllJSON() {
 function renderTeamTotals() {
   const body = document.getElementById('teamTotalsBody');
   if (!body) return;
-  const keys = ['pts','fgm','fga','tpm','tpa','ftm','fta','oreb','dreb','ast','to','stl','blk'];
+  const keys = ['pts','fgm','fga','tpm','tpa','ftm','fta','oreb','dreb','ast','to','stl','blk','pf','foulsDrawn','paintPoints','looseBallsRecovered','plusMinus'];
   const t = Object.fromEntries(keys.map(k=>[k,players.reduce((s,p)=>s+(Number(p[k])||0),0)]));
   const pct = (m,a) => a ? (100*m/a).toFixed(1)+'%' : '—';
   body.innerHTML = `<tr class="font-bold text-orange-300">
@@ -832,13 +838,14 @@ function renderShotChart() {
 function newGame() {
 if (confirm('Start a new game session? Unsaved progress will be reset.')) {
 passes = [];
+teamStats = {secondChancePoints:0,fastBreakPoints:0,looseBallRecoveries:0,paintPoints:0,looseBallsLost:0};
 undoStacks = {minutes:[], passing:[], freeThrows:[], shooting:[], boxScore:[]};
 players.forEach(p => {
 p.stints=[]; p.activeStint=null;
 p.quarterMinutes = [0,0,0,0]; p.ftm = 0; p.fta = 0;
 p.min = '00:00'; p.pts = 0; p.fgm = 0; p.fga = 0; p.tpm = 0; p.tpa = 0;
 p.ast = 0; p.to = 0; p.rebAtt = 0; p.oreb = 0; p.dreb = 0;
-p.stl = 0; p.blk = 0; p.def = 0; p.pf = 0; p.shots = [];
+p.stl = 0; p.blk = 0; p.def = 0; p.pf = 0; p.foulsDrawn=0; p.paintPoints=0; p.looseBallsRecovered=0; p.plusMinus=0; p.shots = [];
 });
 render();
 }
@@ -849,14 +856,14 @@ if (saved) {
   try {
     const parsed = JSON.parse(saved);
     if (Array.isArray(parsed)) players = parsed;
-    else { players = parsed.players || players; passes = parsed.passes || []; }
+    else { players = parsed.players || players; passes = parsed.passes || []; teamStats = {...teamStats,...(parsed.teamStats||{})}; }
   } catch (e) {}
 }
 players = players.map((p,i) => ({
   ...p, id: p.id ?? i+1,
   quarterMinutes: Array.isArray(p.quarterMinutes) ? p.quarterMinutes : [0,0,0,0],
   stints: Array.isArray(p.stints) ? p.stints : [], activeStint: p.activeStint || null,
-  ftm: p.ftm || 0, fta: p.fta || 0, shots: p.shots || []
+  ftm: p.ftm || 0, fta: p.fta || 0, foulsDrawn:p.foulsDrawn||0, paintPoints:p.paintPoints||0, looseBallsRecovered:p.looseBallsRecovered||0, plusMinus:p.plusMinus||0, shots: p.shots || []
 }));
 
 render();
