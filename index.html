@@ -703,6 +703,7 @@ function saveTeam() {
   if (!name) { alert('Enter a team name first.'); return; }
   savedTeams[name] = players.map(p => ({id:p.id,num:p.num,name:p.name}));
   localStorage.setItem('basketballSavedTeams', JSON.stringify(savedTeams));
+  savePersistentBackup();
   document.getElementById('teamStatus').textContent = 'Saved roster: ' + name;
   renderTeamList();
   document.getElementById('savedTeams').value = name;
@@ -850,6 +851,7 @@ function saveGame() {
   gameHistory.unshift(snapshot);
   localStorage.setItem('basketballGameHistory', JSON.stringify(gameHistory));
   localStorage.setItem('basketballGameStats', JSON.stringify({players, passes, teamStats}));
+  savePersistentBackup();
   renderGameHistory();
   const status = document.getElementById('exportStatus');
   if (status) status.textContent = 'Saved "' + snapshot.name + '" to game history.';
@@ -883,10 +885,11 @@ function deleteHistoryGame(index) {
   if (!gameHistory[index] || !confirm('Delete this saved game from history?')) return;
   gameHistory.splice(index,1);
   localStorage.setItem('basketballGameHistory', JSON.stringify(gameHistory));
+  savePersistentBackup();
   renderGameHistory();
 }
 function currentExportSnapshot() {
-  return {name:'Current Session (not necessarily saved)', savedAt:new Date().toISOString(), players, passes};
+  return {name:'Current Session (not necessarily saved)', savedAt:new Date().toISOString(), players, passes, teamStats};
 }
 function allExportGames() { return [...gameHistory, currentExportSnapshot()]; }
 function downloadText(filename, textContent, mime) {
