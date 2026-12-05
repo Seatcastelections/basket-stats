@@ -396,6 +396,7 @@ let teamStats = {secondChancePoints:0,fastBreakPoints:0,looseBallRecoveries:0,pa
 let undoStacks = {minutes:[], passing:[], freeThrows:[], shooting:[], boxScore:[]};
 let gameHistory = JSON.parse(localStorage.getItem('basketballGameHistory') || '[]');
 let savedTeams = JSON.parse(localStorage.getItem('basketballSavedTeams') || '{}');
+try { const b=JSON.parse(localStorage.getItem('basketballSafetyBackup')||'null'); if(b){if(!localStorage.getItem('basketballGameStats')&&b.gameStats)localStorage.setItem('basketballGameStats',JSON.stringify(b.gameStats));if(!localStorage.getItem('basketballGameHistory')&&b.gameHistory){gameHistory=b.gameHistory;localStorage.setItem('basketballGameHistory',JSON.stringify(gameHistory));}if(!localStorage.getItem('basketballSavedTeams')&&b.savedTeams){savedTeams=b.savedTeams;localStorage.setItem('basketballSavedTeams',JSON.stringify(savedTeams));}}}catch(e){console.warn('Backup recovery check failed',e);}
 
 function pushUndo(category) {
   const stack=undoStacks[category]; if(!stack) return;
