@@ -46,6 +46,7 @@ justify-content: center;
 <i class="fa-solid fa-plus mr-1.5"></i>New Game
 </button>
 </div>
+<div class="flex flex-wrap gap-2"><button onclick="downloadFullBackup()" class="bg-purple-700 px-3 py-1.5 rounded font-semibold text-sm">Download Backup</button><label class="bg-gray-600 px-3 py-1.5 rounded font-semibold text-sm cursor-pointer">Restore Backup<input id="restoreBackupFile" type="file" accept=".json,application/json" class="hidden" onchange="restoreFullBackup(event)"></label></div>
 </header>
 <nav class="flex flex-wrap gap-2 mb-5">
   <button onclick="showPage('gamePage')" class="page-tab bg-orange-600 px-4 py-2 rounded font-bold">Game Tracker</button>
