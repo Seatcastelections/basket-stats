@@ -51,7 +51,7 @@ justify-content: center;
 <nav class="flex flex-wrap gap-2 mb-5">
   <button onclick="showPage('gamePage')" class="page-tab bg-orange-600 px-4 py-2 rounded font-bold">Game Tracker</button>
   <button onclick="showPage('statsPage')" class="page-tab bg-gray-700 px-4 py-2 rounded font-bold">Stats Dashboard</button>
-  <button onclick="showPage('emailPage')" class="page-tab bg-gray-700 px-4 py-2 rounded font-bold">Player Emails</button>
+  <button onclick="showPage('passPage')" class="page-tab bg-gray-700 px-4 py-2 rounded font-bold">Passing</button><button onclick="showPage('seasonPage')" class="page-tab bg-gray-700 px-4 py-2 rounded font-bold">Seasons</button><button onclick="showPage('emailPage')" class="page-tab bg-gray-700 px-4 py-2 rounded font-bold">Player Emails</button>
 </nav>
 <div id="gamePage">
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -70,11 +70,11 @@ justify-content: center;
 <button onclick="addStat('rebAtt')" class="bg-yellow-600 hover:bg-yellow-500 p-3 rounded font-bold text-sm text-center shadow">+1 Rebound Att</button>
 <button onclick="addStat('oreb')" class="bg-teal-600 hover:bg-teal-500 p-3 rounded font-bold text-sm text-center shadow">+1 Off Reb</button>
 <button onclick="addStat('dreb')" class="bg-cyan-600 hover:bg-cyan-500 p-3 rounded font-bold text-sm text-center shadow">+1 Def Reb</button>
-<button onclick="addStat('stl')" class="bg-emerald-600 hover:bg-emerald-500 p-3 rounded font-bold text-sm text-center shadow">+1 Steal</button>
+<button onclick="addStat('stl')" class="bg-emerald-600 hover:bg-emerald-500 p-3 rounded font-bold text-sm text-center shadow">+1 Steal</button><button onclick="addStat('stl',0.5)" class="bg-emerald-800 p-3 rounded font-bold text-sm">+0.5 Steal</button><button onclick="addStat('pointsAllowed')" class="bg-red-800 p-3 rounded font-bold text-sm">+1 Point Allowed</button>
 <button onclick="addStat('blk')" class="bg-rose-600 hover:bg-rose-500 p-3 rounded font-bold text-sm text-center shadow">+1 Block</button>
 <button onclick="addStat('pf')" class="bg-gray-600 hover:bg-gray-500 p-3 rounded font-bold text-sm text-center shadow">+1 Personal Foul</button>
 <button onclick="addStat('foulsDrawn')" class="bg-orange-700 hover:bg-orange-600 p-3 rounded font-bold text-sm text-center shadow">+1 Foul Drawn</button>
-<button onclick="addStat('paintPoints')" class="bg-pink-700 hover:bg-pink-600 p-3 rounded font-bold text-sm text-center shadow">+1 Point in Paint</button>
+<div class="col-span-2 text-xs text-gray-300 bg-gray-700 p-2 rounded">Paint points now calculate automatically from made shots in the painted key. Use the layup spots beside the basket.</div>
 <button onclick="addStat('looseBallsRecovered')" class="bg-lime-700 hover:bg-lime-600 p-3 rounded font-bold text-sm text-center shadow">+1 Loose Ball Recovered</button>
 <button onclick="addStat('plusMinus')" class="bg-sky-700 hover:bg-sky-600 p-3 rounded font-bold text-sm text-center shadow">+1 Plus/Minus</button>
 </div>
@@ -106,7 +106,7 @@ justify-content: center;
 <!-- 3-Point Line -->
 <div class="court-line w-80 h-72 rounded-b-full border-white" style="top: 0; left: 50%; transform: translateX(-50%); border-top: none;"></div>
 <!-- Container for Shot Markers -->
-<div id="shotMarkers"></div>
+<div class="absolute top-1 left-[42%] w-5 h-5 rounded-full border-2 border-white bg-orange-300/70 pointer-events-none"></div><div class="absolute top-1 right-[42%] w-5 h-5 rounded-full border-2 border-white bg-orange-300/70 pointer-events-none"></div><button type="button" onclick="logLayup('left')" class="absolute top-8 left-[29%] bg-purple-700 px-2 py-1 rounded text-xs font-bold z-10">Left Layup</button><button type="button" onclick="logLayup('right')" class="absolute top-8 right-[29%] bg-purple-700 px-2 py-1 rounded text-xs font-bold z-10">Right Layup</button><div id="shotMarkers"></div>
 </div>
 </div>
 </div>
@@ -133,42 +133,6 @@ justify-content: center;
     <thead class="bg-gray-700 text-gray-300"><tr><th class="p-2 border border-gray-600">Player</th><th class="p-2 border border-gray-600">Quarter</th><th class="p-2 border border-gray-600">Checked In</th><th class="p-2 border border-gray-600">Checked Out</th><th class="p-2 border border-gray-600">Time Played</th></tr></thead>
     <tbody id="stintsBody"></tbody>
   </table></div>
-</div>
-
-<!-- Passing tracker -->
-<div class="mt-6 bg-gray-800 p-4 rounded-lg shadow">
-  <div class="flex flex-wrap justify-between items-center gap-2 mb-3 border-b border-gray-700 pb-2"><h2 class="text-lg font-bold">Pass Tracker</h2><button onclick="undoSection('passing')" class="bg-gray-600 hover:bg-gray-500 px-3 py-1 rounded text-sm">Undo Pass</button></div>
-  <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
-    <label class="text-sm">Who passed?
-      <select id="passerSelect" class="mt-1 w-full bg-gray-700 p-2 rounded text-white"></select>
-    </label>
-    <label class="text-sm">Who received it?
-      <select id="receiverSelect" class="mt-1 w-full bg-gray-700 p-2 rounded text-white"></select>
-    </label>
-    <label class="text-sm">Passer's location
-      <select id="passLocation" class="mt-1 w-full bg-gray-700 p-2 rounded text-white">
-        <option>Behind 3-point line</option><option>In between</option><option>Paint</option>
-      </select>
-    </label>
-    <label class="text-sm">Receiver / shooter's location
-      <select id="receiverLocation" class="mt-1 w-full bg-gray-700 p-2 rounded text-white">
-        <option>Behind 3-point line</option><option>In between</option><option>Paint</option>
-      </select>
-    </label>
-    <label class="text-sm">Pass result
-      <select id="passOutcome" class="mt-1 w-full bg-gray-700 p-2 rounded text-white">
-        <option value="Completed">Completed</option><option value="Intercepted">Intercepted</option>
-      </select>
-    </label>
-    <button onclick="logPass()" class="bg-indigo-600 hover:bg-indigo-500 p-2 rounded font-bold">Log Pass</button>
-  </div>
-  <div class="overflow-x-auto mt-4">
-    <table class="w-full text-sm text-left border-collapse">
-      <thead class="bg-gray-700 text-gray-300"><tr><th class="p-2 border border-gray-600">Passer</th><th class="p-2 border border-gray-600">Receiver</th><th class="p-2 border border-gray-600">Passer Location</th><th class="p-2 border border-gray-600">Receiver Location</th><th class="p-2 border border-gray-600">Result</th><th class="p-2 border border-gray-600">Count</th></tr></thead>
-      <tbody id="passesBody"></tbody>
-    </table>
-  </div>
-  <div id="passSummary" class="text-sm text-gray-300 mt-3"></div>
 </div>
 
 <!-- Free throw tracker -->
@@ -327,6 +291,44 @@ justify-content: center;
 </div>
 
 </div>
+<div id="passPage" class="hidden space-y-6"><!-- Passing tracker -->
+<div class="mt-6 bg-gray-800 p-4 rounded-lg shadow">
+  <div class="flex flex-wrap justify-between items-center gap-2 mb-3 border-b border-gray-700 pb-2"><h2 class="text-lg font-bold">Pass Tracker</h2><button onclick="undoSection('passing')" class="bg-gray-600 hover:bg-gray-500 px-3 py-1 rounded text-sm">Undo Pass</button></div>
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+    <label class="text-sm">Who passed?
+      <select id="passerSelect" class="mt-1 w-full bg-gray-700 p-2 rounded text-white"></select>
+    </label>
+    <label class="text-sm">Who received it?
+      <select id="receiverSelect" class="mt-1 w-full bg-gray-700 p-2 rounded text-white"></select>
+    </label>
+    <label class="text-sm">Passer's location
+      <select id="passLocation" class="mt-1 w-full bg-gray-700 p-2 rounded text-white">
+        <option>Behind 3-point line</option><option>In between</option><option>Paint</option>
+      </select>
+    </label>
+    <label class="text-sm">Receiver / shooter's location
+      <select id="receiverLocation" class="mt-1 w-full bg-gray-700 p-2 rounded text-white">
+        <option>Behind 3-point line</option><option>In between</option><option>Paint</option>
+      </select>
+    </label>
+    <label class="text-sm">Pass result
+      <select id="passOutcome" class="mt-1 w-full bg-gray-700 p-2 rounded text-white">
+        <option value="Completed">Completed</option><option value="Intercepted">Intercepted</option>
+      </select>
+    </label>
+    <button onclick="logPass()" class="bg-indigo-600 hover:bg-indigo-500 p-2 rounded font-bold">Log Pass</button>
+  </div>
+  <div class="overflow-x-auto mt-4">
+    <table class="w-full text-sm text-left border-collapse">
+      <thead class="bg-gray-700 text-gray-300"><tr><th class="p-2 border border-gray-600">Passer</th><th class="p-2 border border-gray-600">Receiver</th><th class="p-2 border border-gray-600">Passer Location</th><th class="p-2 border border-gray-600">Receiver Location</th><th class="p-2 border border-gray-600">Result</th><th class="p-2 border border-gray-600">Count</th></tr></thead>
+      <tbody id="passesBody"></tbody>
+    </table>
+  </div>
+  <div id="passSummary" class="text-sm text-gray-300 mt-3"></div>
+</div>
+
+</div>
+<div id="seasonPage" class="hidden space-y-6"><div class="bg-gray-800 p-4 rounded-lg"><h2 class="text-xl font-bold mb-3">Season Manager</h2><div class="grid sm:grid-cols-3 gap-2"><input id="seasonName" placeholder="Season name" class="bg-gray-700 p-2 rounded"><button onclick="createSeason()" class="bg-green-600 p-2 rounded">Create Season</button><select id="seasonSelect" onchange="selectSeason(this.value)" class="bg-gray-700 p-2 rounded"></select></div><div class="flex gap-2 mt-3"><button onclick="saveGameToSeason()" class="bg-indigo-600 p-2 rounded">Save Game to Season</button><button onclick="loadSeasonRoster()" class="bg-gray-600 p-2 rounded">Load Season Roster</button></div><p id="seasonStatus" class="mt-3 text-sm"></p><div id="seasonSummary" class="mt-4"></div></div></div>
 <div id="statsPage" class="hidden space-y-6">
   <div class="bg-gray-800 p-4 rounded-lg shadow">
     <h2 class="text-2xl font-bold mb-2">Full Stats Dashboard</h2>
@@ -396,10 +398,12 @@ stl: 0, blk: 0, def: 0, pf: 0, foulsDrawn:0, paintPoints:0, looseBallsRecovered:
 }));
 let selectedPlayerId = 1;
 let passes = [];
-let teamStats = {secondChancePoints:0,fastBreakPoints:0,looseBallRecoveries:0,paintPoints:0,looseBallsLost:0};
+let teamStats = {secondChancePoints:0,fastBreakPoints:0,looseBallRecoveries:0,paintPoints:0,looseBallsLost:0,teamScore:0,opponentScore:0,possessions:0,opponentPossessions:0,pointsAllowed:0};
 let undoStacks = {minutes:[], passing:[], freeThrows:[], shooting:[], boxScore:[]};
 let gameHistory = JSON.parse(localStorage.getItem('basketballGameHistory') || '[]');
 let savedTeams = JSON.parse(localStorage.getItem('basketballSavedTeams') || '{}');
+let seasons = JSON.parse(localStorage.getItem('basketballSeasons') || '[]');
+let currentSeasonId = localStorage.getItem('basketballCurrentSeasonId') || '';
 try { const b=JSON.parse(localStorage.getItem('basketballSafetyBackup')||'null'); if(b){if(!localStorage.getItem('basketballGameStats')&&b.gameStats)localStorage.setItem('basketballGameStats',JSON.stringify(b.gameStats));if(!localStorage.getItem('basketballGameHistory')&&b.gameHistory){gameHistory=b.gameHistory;localStorage.setItem('basketballGameHistory',JSON.stringify(gameHistory));}if(!localStorage.getItem('basketballSavedTeams')&&b.savedTeams){savedTeams=b.savedTeams;localStorage.setItem('basketballSavedTeams',JSON.stringify(savedTeams));}}}catch(e){console.warn('Backup recovery check failed',e);}
 
 function pushUndo(category) {
@@ -604,9 +608,9 @@ function renderAdvancedStats() {
 }
 
 function showPage(id) {
-  ['gamePage','statsPage','emailPage'].forEach(page=>document.getElementById(page)?.classList.toggle('hidden',page!==id));
-  document.querySelectorAll('.page-tab').forEach((b,i)=>{b.className='page-tab px-4 py-2 rounded font-bold '+((['gamePage','statsPage','emailPage'][i]===id)?'bg-orange-600':'bg-gray-700');});
-  if(id==='statsPage') renderFullStats();
+  ['gamePage','passPage','seasonPage','statsPage','emailPage'].forEach(page=>document.getElementById(page)?.classList.toggle('hidden',page!==id));
+  document.querySelectorAll('.page-tab').forEach((b,i)=>{b.className='page-tab px-4 py-2 rounded font-bold '+((['gamePage','passPage','seasonPage','statsPage','emailPage'][i]===id)?'bg-orange-600':'bg-gray-700');});
+  if(id==='statsPage') renderFullStats(); if(id==='seasonPage') renderSeasons();
   if(id==='emailPage') { populateEmailPlayers(); generatePlayerEmail(); }
 }
 function renderFullStats() {
