@@ -76,7 +76,7 @@ justify-content: center;
 <button onclick="addStat('foulsDrawn')" class="bg-orange-700 hover:bg-orange-600 p-3 rounded font-bold text-sm text-center shadow">+1 Foul Drawn</button>
 <div class="col-span-2 text-xs text-gray-300 bg-gray-700 p-2 rounded">Paint points now calculate automatically from made shots in the painted key. Use the layup spots beside the basket.</div>
 <button onclick="addStat('looseBallsRecovered')" class="bg-lime-700 hover:bg-lime-600 p-3 rounded font-bold text-sm text-center shadow">+1 Loose Ball Recovered</button>
-<button onclick="addStat('plusMinus')" class="bg-sky-700 hover:bg-sky-600 p-3 rounded font-bold text-sm text-center shadow">+1 Plus/Minus</button>
+<div class="text-xs text-gray-300 bg-gray-700 p-2 rounded">Plus/minus updates automatically when the score changes while a player is checked in.</div>
 </div>
 </div>
 
@@ -407,7 +407,7 @@ let gameHistory = JSON.parse(localStorage.getItem('basketballGameHistory') || '[
 let savedTeams = JSON.parse(localStorage.getItem('basketballSavedTeams') || '{}');
 let seasons = JSON.parse(localStorage.getItem('basketballSeasons') || '[]');
 let currentSeasonId = localStorage.getItem('basketballCurrentSeasonId') || '';
-try { const b=JSON.parse(localStorage.getItem('basketballSafetyBackup')||'null'); if(b){if(!localStorage.getItem('basketballGameStats')&&b.gameStats)localStorage.setItem('basketballGameStats',JSON.stringify(b.gameStats));if(!localStorage.getItem('basketballGameHistory')&&b.gameHistory){gameHistory=b.gameHistory;localStorage.setItem('basketballGameHistory',JSON.stringify(gameHistory));}if(!localStorage.getItem('basketballSavedTeams')&&b.savedTeams){savedTeams=b.savedTeams;localStorage.setItem('basketballSavedTeams',JSON.stringify(savedTeams));}}}catch(e){console.warn('Backup recovery check failed',e);}
+try { const b=JSON.parse(localStorage.getItem('basketballSafetyBackup')||'null'); if(b){if(!localStorage.getItem('basketballGameStats')&&b.gameStats)localStorage.setItem('basketballGameStats',JSON.stringify(b.gameStats));if(!localStorage.getItem('basketballGameHistory')&&b.gameHistory){gameHistory=b.gameHistory;localStorage.setItem('basketballGameHistory',JSON.stringify(gameHistory));}if(!localStorage.getItem('basketballSavedTeams')&&b.savedTeams){savedTeams=b.savedTeams;localStorage.setItem('basketballSavedTeams',JSON.stringify(savedTeams));}if(!localStorage.getItem('basketballSeasons')&&b.seasons){seasons=b.seasons;localStorage.setItem('basketballSeasons',JSON.stringify(seasons));}if(!localStorage.getItem('basketballCurrentSeasonId')&&b.currentSeasonId){currentSeasonId=b.currentSeasonId;localStorage.setItem('basketballCurrentSeasonId',currentSeasonId);}}}catch(e){console.warn('Backup recovery check failed',e);}
 
 function pushUndo(category) {
   const stack=undoStacks[category]; if(!stack) return;
@@ -623,7 +623,7 @@ function renderFullStats() {
   const pct=(m,a)=>a?(100*m/a).toFixed(1)+'%':'—';
   const n=players.length||1;
   const sums={};
-  ['pts','fgm','fga','tpm','tpa','ftm','fta','oreb','dreb','rebAtt','ast','to','stl','blk','def','pf','foulsDrawn','paintPoints','looseBallsRecovered','plusMinus'].forEach(k=>sums[k]=players.reduce((v,p)=>v+(Number(p[k])||0),0));
+  ['pts','fgm','fga','tpm','tpa','ftm','fta','oreb','dreb','rebAtt','ast','to','stl','blk','def','pf','foulsDrawn','paintPoints','looseBallsRecovered','plusMinus','pointsAllowed'].forEach(k=>sums[k]=players.reduce((v,p)=>v+(Number(p[k])||0),0));
   body.innerHTML=players.map(p=>{
     const tm=playerTimeStats(p), reb=(Number(p.oreb)||0)+(Number(p.dreb)||0);
     const fgm=Number(p.fgm)||0,fga=Number(p.fga)||0,tpm=Number(p.tpm)||0,tpa=Number(p.tpa)||0,ftm=Number(p.ftm)||0,fta=Number(p.fta)||0;
@@ -842,7 +842,7 @@ function renderSeasons(){
  const sums=Object.fromEntries(keys.map(k=>[k,games.reduce((a,g)=>a+(g.players||[]).reduce((b,p)=>b+(Number(p[k])||0),0),0)]));
  const n=games.length||1;
  const roster=season.roster||[];
- const playerRows=roster.map(r=>{const gp=games.filter(g=>(g.players||[]).some(p=>p.id===r.id));const total=k=>games.reduce((a,g)=>a+((g.players||[]).find(p=>p.id===r.id)?Number((g.players||[]).find(p=>p.id===r.id)[k])||0:0),0);return '<tr class="border-t border-gray-700"><td class="p-2">#'+r.num+' '+escapeHTML(r.name)+'</td><td class="p-2">'+gp.length+'</td><td class="p-2">'+(total('pts')/n).toFixed(1)+'</td><td class="p-2">'+(total('oreb')+total('dreb'))/n.toFixed(1)+'</td><td class="p-2">'+(total('ast')/n).toFixed(1)+'</td><td class="p-2">'+(total('stl')/n).toFixed(1)+'</td><td class="p-2">'+(total('blk')/n).toFixed(1)+'</td><td class="p-2">'+(total('plusMinus')/n).toFixed(1)+'</td></tr>';}).join('');
+ const playerRows=roster.map(r=>{const gp=games.filter(g=>(g.players||[]).some(p=>p.id===r.id));const total=k=>games.reduce((a,g)=>a+((g.players||[]).find(p=>p.id===r.id)?Number((g.players||[]).find(p=>p.id===r.id)[k])||0:0),0);return '<tr class="border-t border-gray-700"><td class="p-2">#'+r.num+' '+escapeHTML(r.name)+'</td><td class="p-2">'+gp.length+'</td><td class="p-2">'+(total('pts')/n).toFixed(1)+'</td><td class="p-2">'+((total('oreb')+total('dreb'))/n).toFixed(1)+'</td><td class="p-2">'+(total('ast')/n).toFixed(1)+'</td><td class="p-2">'+(total('stl')/n).toFixed(1)+'</td><td class="p-2">'+(total('blk')/n).toFixed(1)+'</td><td class="p-2">'+(total('plusMinus')/n).toFixed(1)+'</td></tr>';}).join('');
  out.innerHTML='<h3 class="font-bold text-lg">'+escapeHTML(season.name)+' — '+games.length+' games</h3><p class="text-sm text-gray-300 my-2">Team averages per game: PTS '+(sums.pts/n).toFixed(1)+' | AST '+(sums.ast/n).toFixed(1)+' | TO '+(sums.to/n).toFixed(1)+' | STL '+(sums.stl/n).toFixed(1)+' | REB '+((sums.oreb+sums.dreb)/n).toFixed(1)+' | FG '+sums.fgm+'/'+sums.fga+' | 3P '+sums.tpm+'/'+sums.tpa+'</p><h4 class="font-bold mt-4 mb-2">Player season averages</h4><div class="overflow-x-auto"><table class="w-full text-sm"><thead class="bg-gray-700"><tr><th class="p-2 text-left">Player</th><th class="p-2">GP</th><th class="p-2">PTS</th><th class="p-2">REB</th><th class="p-2">AST</th><th class="p-2">STL</th><th class="p-2">BLK</th><th class="p-2">+/-</th></tr></thead><tbody>'+playerRows+'</tbody></table></div><h4 class="font-bold mt-4 mb-2">Game log</h4>'+games.map((g,i)=>'<div class="border-t border-gray-700 p-2">'+escapeHTML(g.name)+' — '+new Date(g.savedAt).toLocaleDateString()+' <button onclick="loadSeasonGame('+i+')" class="bg-blue-700 px-2 py-1 rounded ml-2">Load</button></div>').join('');
 }
 function loadSeasonGame(i){const season=seasons.find(x=>x.id===currentSeasonId),g=season?.games?.[i];if(!g||!confirm('Load this saved season game?'))return;players=JSON.parse(JSON.stringify(g.players||[]));passes=JSON.parse(JSON.stringify(g.passes||[]));teamStats={...teamStats,...(g.teamStats||{})};render();showPage('gamePage');}
@@ -956,13 +956,13 @@ function exportAllJSON() {
 }
 function renderTeamTotals() {
   const body=document.getElementById('teamTotalsBody'); if(!body)return;
-  const keys=['pts','fgm','fga','tpm','tpa','ftm','fta','oreb','dreb','ast','to','stl','blk','pf','def','foulsDrawn','paintPoints','looseBallsRecovered','plusMinus','rebAtt'];
+  const keys=['pts','fgm','fga','tpm','tpa','ftm','fta','oreb','dreb','ast','to','stl','blk','pf','def','foulsDrawn','paintPoints','looseBallsRecovered','plusMinus','pointsAllowed','rebAtt'];
   const t=Object.fromEntries(keys.map(k=>[k,players.reduce((v,p)=>v+(Number(p[k])||0),0)]));
   const pct=(m,a)=>a?(100*m/a).toFixed(1)+'%':'—';
   const paint=document.getElementById('teamPaintAuto');if(paint)paint.textContent=t.paintPoints;
   const loose=document.getElementById('teamLooseAuto');if(loose)loose.textContent=t.looseBallsRecovered;
   const n=players.length||1,av=k=>(t[k]/n).toFixed(1);
-  const avg=document.getElementById('teamAverages');if(avg)avg.textContent='Per-player averages — PTS '+av('pts')+' | REB '+((t.oreb+t.dreb)/n).toFixed(1)+' | AST '+av('ast')+' | TO '+av('to')+' | STL '+av('stl')+' | BLK '+av('blk')+' | PF '+av('pf')+' | Fouls drawn '+av('foulsDrawn')+' | DEF '+av('def')+' | +/- '+av('plusMinus');
+  const avg=document.getElementById('teamAverages');if(avg)avg.textContent='Per-player averages — PTS '+av('pts')+' | REB '+((t.oreb+t.dreb)/n).toFixed(1)+' | AST '+av('ast')+' | TO '+av('to')+' | STL '+av('stl')+' | BLK '+av('blk')+' | PF '+av('pf')+' | Fouls drawn '+av('foulsDrawn')+' | DEF '+av('def')+' | +/- '+av('plusMinus')+' | Points allowed '+av('pointsAllowed');
   body.innerHTML=`<tr class="font-bold text-orange-300">
     <td class="p-2 border border-gray-700">${t.pts}</td><td class="p-2 border border-gray-700">${t.fgm}/${t.fga}</td><td class="p-2 border border-gray-700">${pct(t.fgm,t.fga)}</td>
     <td class="p-2 border border-gray-700">${t.tpm}/${t.tpa}</td><td class="p-2 border border-gray-700">${pct(t.tpm,t.tpa)}</td><td class="p-2 border border-gray-700">${t.ftm}/${t.fta}</td><td class="p-2 border border-gray-700">${pct(t.ftm,t.fta)}</td>
