@@ -190,6 +190,60 @@ justify-content: center;
   <p class="text-xs text-gray-400 mt-3">eFG% adjusts for the extra value of 3-pointers. TS% accounts for field goals and free throws. EFF is a simple box-score efficiency estimate, not the official NBA Efficiency or PER formula.</p>
 </div>
 
+<!-- Game history -->
+<div class="mt-6 bg-gray-800 p-4 rounded-lg shadow">
+  <div class="flex flex-wrap justify-between items-center gap-2 mb-3 border-b border-gray-700 pb-2">
+    <h2 class="text-lg font-bold">Game History</h2>
+    <div class="flex flex-wrap gap-2">
+      <input id="gameName" type="text" placeholder="Game name / opponent" class="bg-gray-700 text-white p-2 rounded">
+      <button onclick="saveGame()" class="bg-green-600 hover:bg-green-500 px-3 py-2 rounded font-bold">Save This Game</button>
+    </div>
+  </div>
+  <p class="text-xs text-gray-400 mb-3">Each save creates a dated snapshot. Load a past game to review it; it replaces the current tracker session.</p>
+  <div class="overflow-x-auto"><table class="w-full text-sm text-left border-collapse">
+    <thead class="bg-gray-700 text-gray-300"><tr><th class="p-2 border border-gray-600">Game</th><th class="p-2 border border-gray-600">Date saved</th><th class="p-2 border border-gray-600">Players</th><th class="p-2 border border-gray-600">Actions</th></tr></thead>
+    <tbody id="gameHistoryBody"></tbody>
+  </table></div>
+</div>
+
+<!-- Team totals -->
+<div class="mt-6 bg-gray-800 p-4 rounded-lg shadow">
+  <h2 class="text-lg font-bold mb-3 border-b border-gray-700 pb-2">Team Totals</h2>
+  <div class="overflow-x-auto"><table class="w-full text-sm text-left border-collapse">
+    <thead class="bg-gray-700 text-gray-300"><tr><th class="p-2 border border-gray-600">PTS</th><th class="p-2 border border-gray-600">FG</th><th class="p-2 border border-gray-600">FG%</th><th class="p-2 border border-gray-600">3PT</th><th class="p-2 border border-gray-600">3P%</th><th class="p-2 border border-gray-600">FT</th><th class="p-2 border border-gray-600">FT%</th><th class="p-2 border border-gray-600">REB</th><th class="p-2 border border-gray-600">AST</th><th class="p-2 border border-gray-600">TO</th><th class="p-2 border border-gray-600">STL</th><th class="p-2 border border-gray-600">BLK</th></tr></thead>
+    <tbody id="teamTotalsBody"></tbody>
+  </table></div>
+</div>
+
+<!-- Shot chart -->
+<div class="mt-6 bg-gray-800 p-4 rounded-lg shadow">
+  <div class="flex flex-wrap justify-between items-center gap-2 mb-3 border-b border-gray-700 pb-2">
+    <h2 class="text-lg font-bold">Shot Chart</h2>
+    <label class="text-sm">Player
+      <select id="shotChartPlayer" onchange="renderShotChart()" class="ml-2 bg-gray-700 p-2 rounded text-white"></select>
+    </label>
+  </div>
+  <p class="text-xs text-gray-400 mb-2">Green = made, red = missed. Select All Players to view the whole team's shots.</p>
+  <div id="shotChartCourt" class="court-bg w-full max-w-2xl h-80 rounded overflow-hidden relative mx-auto">
+    <div class="court-line w-36 h-44 border-white" style="top:0;left:50%;transform:translateX(-50%)"></div>
+    <div class="court-line w-36 h-36 rounded-full border-white" style="top:28%;left:50%;transform:translateX(-50%)"></div>
+    <div class="court-line w-80 h-72 rounded-b-full border-white" style="top:0;left:50%;transform:translateX(-50%);border-top:none"></div>
+    <div id="shotChartMarkers"></div>
+  </div>
+  <div id="shotChartSummary" class="text-sm text-gray-300 mt-3 text-center"></div>
+</div>
+
+<!-- Export -->
+<div class="mt-6 bg-gray-800 p-4 rounded-lg shadow">
+  <h2 class="text-lg font-bold mb-2 border-b border-gray-700 pb-2">Export Game Stats</h2>
+  <p class="text-xs text-gray-400 mb-3">Export saved game history plus the current session. CSV is useful for spreadsheets; JSON keeps the complete shot and pass logs for backup.</p>
+  <div class="flex flex-wrap gap-2">
+    <button onclick="exportAllCSV()" class="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded font-bold">Export All Stats (CSV)</button>
+    <button onclick="exportAllJSON()" class="bg-indigo-600 hover:bg-indigo-500 px-4 py-2 rounded font-bold">Export Full Backup (JSON)</button>
+  </div>
+  <p id="exportStatus" class="text-xs text-gray-400 mt-2"></p>
+</div>
+
 <!-- Saved team roster -->
 <div class="mt-6 bg-gray-800 p-4 rounded-lg shadow">
   <h2 class="text-lg font-bold mb-3 border-b border-gray-700 pb-2">Team Roster</h2>
@@ -252,6 +306,7 @@ stl: 0, blk: 0, def: 0, pf: 0, shots: []
 }));
 let selectedPlayerId = 1;
 let passes = [];
+let gameHistory = JSON.parse(localStorage.getItem('basketballGameHistory') || '[]');
 let savedTeams = JSON.parse(localStorage.getItem('basketballSavedTeams') || '{}');
 
 function render() {
@@ -297,6 +352,9 @@ renderPasses();
 renderFreeThrows();
 renderAdvancedStats();
 renderTeamList();
+renderGameHistory();
+renderTeamTotals();
+renderShotChart();
 }
 
 
@@ -512,10 +570,106 @@ ${s.isFadeaway ? 'F' : (s.make ? 'O' : 'X')}
 `).join('');
 }
 
-function saveGame() {
-localStorage.setItem('basketballGameStats', JSON.stringify({players, passes}));
-alert('Game statistics successfully saved!');
+function snapshotCurrentGame() {
+  return { name: (document.getElementById('gameName')?.value || '').trim() || 'Basketball Game',
+    savedAt: new Date().toISOString(),
+    players: JSON.parse(JSON.stringify(players)),
+    passes: JSON.parse(JSON.stringify(passes)) };
 }
+function saveGame() {
+  const snapshot = snapshotCurrentGame();
+  gameHistory.unshift(snapshot);
+  localStorage.setItem('basketballGameHistory', JSON.stringify(gameHistory));
+  localStorage.setItem('basketballGameStats', JSON.stringify({players, passes}));
+  renderGameHistory();
+  const status = document.getElementById('exportStatus');
+  if (status) status.textContent = 'Saved "' + snapshot.name + '" to game history.';
+  alert('Game saved to your history!');
+}
+function renderGameHistory() {
+  const body = document.getElementById('gameHistoryBody');
+  if (!body) return;
+  body.innerHTML = gameHistory.map((g,i) => `<tr>
+    <td class="p-2 border border-gray-700">${escapeHTML(g.name || 'Basketball Game')}</td>
+    <td class="p-2 border border-gray-700">${new Date(g.savedAt).toLocaleString()}</td>
+    <td class="p-2 border border-gray-700">${(g.players || []).length}</td>
+    <td class="p-2 border border-gray-700 whitespace-nowrap">
+      <button onclick="loadHistoryGame(${i})" class="bg-blue-600 px-2 py-1 rounded mr-1">Load</button>
+      <button onclick="deleteHistoryGame(${i})" class="bg-red-700 px-2 py-1 rounded">Delete</button>
+    </td></tr>`).join('') || '<tr><td colspan="4" class="p-2 text-gray-400">No saved games yet. Save a game to start your history.</td></tr>';
+}
+function escapeHTML(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function loadHistoryGame(index) {
+  const g = gameHistory[index];
+  if (!g || !confirm('Load this saved game? It will replace the current session. Save the current game first if you need it.')) return;
+  players = JSON.parse(JSON.stringify(g.players || []));
+  passes = JSON.parse(JSON.stringify(g.passes || []));
+  selectedPlayerId = players.length ? players[0].id : 1;
+  render();
+}
+function deleteHistoryGame(index) {
+  if (!gameHistory[index] || !confirm('Delete this saved game from history?')) return;
+  gameHistory.splice(index,1);
+  localStorage.setItem('basketballGameHistory', JSON.stringify(gameHistory));
+  renderGameHistory();
+}
+function currentExportSnapshot() {
+  return {name:'Current Session (not necessarily saved)', savedAt:new Date().toISOString(), players, passes};
+}
+function allExportGames() { return [...gameHistory, currentExportSnapshot()]; }
+function downloadText(filename, textContent, mime) {
+  const blob = new Blob([textContent], {type:mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download=filename; a.click();
+  URL.revokeObjectURL(url);
+}
+function csvCell(value) { return '"' + String(value ?? '').replace(/"/g,'""') + '"'; }
+function exportAllCSV() {
+  const rows = [['Game','Saved At','Player #','Player','MIN','PTS','FGM','FGA','FG%','2PM','2PA','2P%','3PM','3PA','3P%','FTM','FTA','FT%','OREB','DREB','REB','AST','TO','STL','BLK','DEF','PF','Shots JSON','Passes JSON']];
+  allExportGames().forEach(g => (g.players || []).forEach(p => {
+    const pct = (m,a) => a ? (100*m/a).toFixed(1) : '';
+    rows.push([g.name,g.savedAt,p.num,p.name,p.min,p.pts,p.fgm,p.fga,pct(p.fgm,p.fga),
+      (p.fgm||0)-(p.tpm||0),(p.fga||0)-(p.tpa||0),pct((p.fgm||0)-(p.tpm||0),(p.fga||0)-(p.tpa||0)),
+      p.tpm,p.tpa,pct(p.tpm,p.tpa),p.ftm,p.fta,pct(p.ftm,p.fta),p.oreb,p.dreb,(p.oreb||0)+(p.dreb||0),
+      p.ast,p.to,p.stl,p.blk,p.def,p.pf,JSON.stringify(p.shots||[]),JSON.stringify(g.passes||[])]);
+  }));
+  downloadText('basketball-all-game-stats.csv', '\uFEFF' + rows.map(r=>r.map(csvCell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
+}
+function exportAllJSON() {
+  downloadText('basketball-full-backup.json', JSON.stringify({exportedAt:new Date().toISOString(),gameHistory,currentSession:currentExportSnapshot()},null,2), 'application/json');
+}
+function renderTeamTotals() {
+  const body = document.getElementById('teamTotalsBody');
+  if (!body) return;
+  const keys = ['pts','fgm','fga','tpm','tpa','ftm','fta','oreb','dreb','ast','to','stl','blk'];
+  const t = Object.fromEntries(keys.map(k=>[k,players.reduce((s,p)=>s+(Number(p[k])||0),0)]));
+  const pct = (m,a) => a ? (100*m/a).toFixed(1)+'%' : '—';
+  body.innerHTML = `<tr class="font-bold text-orange-300">
+    <td class="p-2 border border-gray-700">${t.pts}</td>
+    <td class="p-2 border border-gray-700">${t.fgm}/${t.fga}</td><td class="p-2 border border-gray-700">${pct(t.fgm,t.fga)}</td>
+    <td class="p-2 border border-gray-700">${t.tpm}/${t.tpa}</td><td class="p-2 border border-gray-700">${pct(t.tpm,t.tpa)}</td>
+    <td class="p-2 border border-gray-700">${t.ftm}/${t.fta}</td><td class="p-2 border border-gray-700">${pct(t.ftm,t.fta)}</td>
+    <td class="p-2 border border-gray-700">${t.oreb+t.dreb}</td><td class="p-2 border border-gray-700">${t.ast}</td>
+    <td class="p-2 border border-gray-700">${t.to}</td><td class="p-2 border border-gray-700">${t.stl}</td><td class="p-2 border border-gray-700">${t.blk}</td>
+  </tr>`;
+}
+function renderShotChart() {
+  const select = document.getElementById('shotChartPlayer');
+  const markers = document.getElementById('shotChartMarkers');
+  if (!select || !markers) return;
+  const old = select.value;
+  select.innerHTML = '<option value="all">All Players</option>' + players.map(p=>`<option value="${p.id}">#${p.num} ${escapeHTML(p.name)}</option>`).join('');
+  if (old === 'all' || players.some(p=>String(p.id)===old)) select.value=old;
+  const selected = select.value;
+  const shots = players.flatMap(p=>(p.shots||[]).map(s=>({...s,player:p}))).filter(s=>selected==='all'||String(s.player.id)===selected);
+  markers.innerHTML = shots.map(s=>`<div class="shot-marker ${s.make?'bg-green-500 text-black':'bg-red-600 text-white'}" title="${escapeHTML(s.player.name)} — ${s.make?'Made':'Missed'} ${s.is3?'3PT':'2PT'}" style="left:${s.x}%;top:${s.y}%">${s.make?'●':'×'}</div>`).join('');
+  const makes=shots.filter(s=>s.make).length, threes=shots.filter(s=>s.is3);
+  const zoneStats = ['2PT','3PT'].map((label,i)=>{const a=shots.filter(s=>!!s.is3===!!i);return label+': '+a.filter(s=>s.make).length+'/'+a.length+' ('+(a.length?(100*a.filter(s=>s.make).length/a.length).toFixed(1)+'%':'—')+')';});
+  document.getElementById('shotChartSummary').textContent = shots.length+' shots | '+makes+' made | '+zoneStats.join(' | ');
+}
+
 
 function newGame() {
 if (confirm('Start a new game session? Unsaved progress will be reset.')) {
