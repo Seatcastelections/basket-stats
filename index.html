@@ -608,7 +608,7 @@ function generatePlayerEmail() {
   document.getElementById('emailDraft').value=body;
 }
 async function copyPlayerEmail() {
-  const text='Subject: '+document.getElementById('emailSubject').value+'\\n\\n'+document.getElementById('emailDraft').value;
+  const text='Subject: '+document.getElementById('emailSubject').value+'\n\n'+document.getElementById('emailDraft').value;
   try { await navigator.clipboard.writeText(text); document.getElementById('emailStatus').textContent='Email copied to clipboard.'; }
   catch(e) { document.getElementById('emailDraft').select(); document.getElementById('emailStatus').textContent='Select and copy the email text manually.'; }
 }
