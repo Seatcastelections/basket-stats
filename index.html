@@ -90,6 +90,10 @@ justify-content: center;
 <span class="text-sm font-medium">Fadeaway</span>
 </label>
 <label class="flex items-center space-x-1.5 cursor-pointer">
+<input type="checkbox" id="layupCheck" class="w-4 h-4 rounded bg-gray-700 accent-orange-500">
+<span class="text-sm font-medium">Layup (2 points)</span>
+</label>
+<label class="flex items-center space-x-1.5 cursor-pointer">
 <input type="checkbox" id="contestedCheck" class="w-4 h-4 rounded bg-gray-700 accent-orange-500">
 <span class="text-sm font-medium">Contested</span>
 </label>
@@ -106,7 +110,7 @@ justify-content: center;
 <!-- 3-Point Line -->
 <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M 4 0 L 4 55 C 4 92 96 92 96 55 L 96 0" fill="none" stroke="white" stroke-width="0.65" vector-effect="non-scaling-stroke"/></svg>
 <!-- Container for Shot Markers -->
-<div class="absolute top-1 left-[42%] w-5 h-5 rounded-full border-2 border-white bg-orange-300/70 pointer-events-none"></div><div class="absolute top-1 right-[42%] w-5 h-5 rounded-full border-2 border-white bg-orange-300/70 pointer-events-none"></div><button type="button" onclick="logLayup('left')" class="absolute top-8 left-[29%] bg-purple-700 px-2 py-1 rounded text-xs font-bold z-10">Left Layup</button><button type="button" onclick="logLayup('right')" class="absolute top-8 right-[29%] bg-purple-700 px-2 py-1 rounded text-xs font-bold z-10">Right Layup</button><div id="shotMarkers"></div>
+<div class="absolute top-1 left-[42%] w-5 h-5 rounded-full border-2 border-white bg-orange-300/70 pointer-events-none"></div><div class="absolute top-1 right-[42%] w-5 h-5 rounded-full border-2 border-white bg-orange-300/70 pointer-events-none"></div><div id="shotMarkers"></div>
 </div>
 </div>
 </div>
@@ -788,10 +792,11 @@ const y = ((e.clientY - rect.top) / rect.height) * 100;
 
 const make = confirm("Did they MAKE the shot?\n\nPress OK for MADE shot, Cancel for MISSED shot.");
 const isFadeaway = document.getElementById('fadeawayCheck').checked;
+const isLayup = document.getElementById('layupCheck').checked;
 const isContested = document.getElementById('contestedCheck').checked;
 const arcBoundary=50+18*(1-Math.pow((x-50)/46,2));
-const is3 = y > arcBoundary;
-const inPaint = !is3 && x>=35 && x<=65 && y<=45;
+const is3 = !isLayup && y > arcBoundary;
+const inPaint = isLayup || (!is3 && x>=35 && x<=65 && y<=45);
 
 const p = players.find(x => x.id === selectedPlayerId);
 if (p) {
@@ -807,7 +812,7 @@ p.pts += 3;
 p.pts += 2; if(inPaint)p.paintPoints=(Number(p.paintPoints)||0)+2;
 }
 }
-p.shots.push({ x, y, make, is3, inPaint, shotType:inPaint?'Paint':'Field', isFadeaway, isContested });
+p.shots.push({ x, y, make, is3, inPaint, shotType:isLayup?'Layup':(inPaint?'Paint':'Field'), isLayup, isFadeaway, isContested });
 render();
 }
 }
@@ -820,7 +825,7 @@ if (!container || !activePlayer) return;
 
 container.innerHTML = activePlayer.shots.map(s => `
 <div class="shot-marker ${s.make ? 'bg-green-500 text-black' : 'bg-red-600 text-white'}" style="left: ${s.x}%; top: ${s.y}%;">
-${s.isFadeaway ? 'F' : (s.make ? 'O' : 'X')}
+${s.isLayup ? 'L' : (s.isFadeaway ? 'F' : (s.make ? 'O' : 'X'))}
 </div>
 `).join('');
 }
