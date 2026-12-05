@@ -302,7 +302,7 @@ justify-content: center;
 <th class="p-2 border border-gray-600">STL</th>
 <th class="p-2 border border-gray-600">BLK</th>
 <th class="p-2 border border-gray-600">DEF</th>
-<th class="p-2 border border-gray-600">PF</th>
+<th class="p-2 border border-gray-600">PF</th><th class="p-2 border border-gray-600">Fouls Drawn</th><th class="p-2 border border-gray-600">Paint PTS</th><th class="p-2 border border-gray-600">Loose Balls</th><th class="p-2 border border-gray-600">+/-</th>
 </tr>
 </thead>
 <tbody id="boxScoreBody">
@@ -317,7 +317,7 @@ justify-content: center;
     <h2 class="text-xl font-bold mb-2">Full Stats Dashboard</h2>
     <p class="text-sm text-gray-400 mb-3">Current game player-by-player stats, advanced percentages, playing time, and team totals.</p>
     <div class="overflow-x-auto"><table class="w-full text-sm text-left border-collapse">
-      <thead class="bg-gray-700 text-gray-300"><tr><th class="p-2 border border-gray-600">Player</th><th class="p-2 border border-gray-600">MIN</th><th class="p-2 border border-gray-600">PTS</th><th class="p-2 border border-gray-600">FG</th><th class="p-2 border border-gray-600">FG%</th><th class="p-2 border border-gray-600">3PT</th><th class="p-2 border border-gray-600">3P%</th><th class="p-2 border border-gray-600">FT</th><th class="p-2 border border-gray-600">FT%</th><th class="p-2 border border-gray-600">REB</th><th class="p-2 border border-gray-600">AST</th><th class="p-2 border border-gray-600">TO</th><th class="p-2 border border-gray-600">STL</th><th class="p-2 border border-gray-600">BLK</th><th class="p-2 border border-gray-600">EFF</th></tr></thead>
+      <thead class="bg-gray-700 text-gray-300"><tr><th class="p-2 border border-gray-600">Player</th><th class="p-2 border border-gray-600">MIN</th><th class="p-2 border border-gray-600">PTS</th><th class="p-2 border border-gray-600">FG</th><th class="p-2 border border-gray-600">FG%</th><th class="p-2 border border-gray-600">3PT</th><th class="p-2 border border-gray-600">3P%</th><th class="p-2 border border-gray-600">FT</th><th class="p-2 border border-gray-600">FT%</th><th class="p-2 border border-gray-600">REB</th><th class="p-2 border border-gray-600">AST</th><th class="p-2 border border-gray-600">TO</th><th class="p-2 border border-gray-600">STL</th><th class="p-2 border border-gray-600">BLK</th><th class="p-2 border border-gray-600">PF Drawn</th><th class="p-2 border border-gray-600">Paint PTS</th><th class="p-2 border border-gray-600">Loose Balls</th><th class="p-2 border border-gray-600">+/-</th><th class="p-2 border border-gray-600">EFF</th></tr></thead>
       <tbody id="fullStatsBody"></tbody>
     </table></div>
   </div>
@@ -407,7 +407,7 @@ tbody.innerHTML = players.map(p => `
 <td class="p-1 border border-gray-700"><input type="number" value="${p.stl}" onchange="updatePlayer(${p.id}, 'stl', +this.value)" class="bg-gray-700 p-1 rounded w-12 text-center text-white"/></td>
 <td class="p-1 border border-gray-700"><input type="number" value="${p.blk}" onchange="updatePlayer(${p.id}, 'blk', +this.value)" class="bg-gray-700 p-1 rounded w-12 text-center text-white"/></td>
 <td class="p-1 border border-gray-700"><input type="number" value="${p.def}" onchange="updatePlayer(${p.id}, 'def', +this.value)" class="bg-gray-700 p-1 rounded w-12 text-center text-white"/></td>
-<td class="p-1 border border-gray-700"><input type="number" value="${p.pf}" onchange="updatePlayer(${p.id}, 'pf', +this.value)" class="bg-gray-700 p-1 rounded w-12 text-center text-white"/></td>
+<td class="p-1 border border-gray-700"><input type="number" value="${p.pf}" onchange="updatePlayer(${p.id}, 'pf', +this.value)" class="bg-gray-700 p-1 rounded w-12 text-center text-white"/></td><td><input type="number" value="${p.foulsDrawn||0}" onchange="updatePlayer(${p.id}, 'foulsDrawn', +this.value)" class="bg-gray-700 p-1 rounded w-12 text-center"></td><td><input type="number" value="${p.paintPoints||0}" onchange="updatePlayer(${p.id}, 'paintPoints', +this.value)" class="bg-gray-700 p-1 rounded w-12 text-center"></td><td><input type="number" value="${p.looseBallsRecovered||0}" onchange="updatePlayer(${p.id}, 'looseBallsRecovered', +this.value)" class="bg-gray-700 p-1 rounded w-12 text-center"></td><td><input type="number" value="${p.plusMinus||0}" onchange="updatePlayer(${p.id}, 'plusMinus', +this.value)" class="bg-gray-700 p-1 rounded w-12 text-center"></td>
 </tr>
 `).join('');
 
@@ -576,7 +576,7 @@ function renderFullStats() {
     const t=playerTimeStats(p), reb=(Number(p.oreb)||0)+(Number(p.dreb)||0);
     const fgm=Number(p.fgm)||0,fga=Number(p.fga)||0,tpm=Number(p.tpm)||0,tpa=Number(p.tpa)||0,ftm=Number(p.ftm)||0,fta=Number(p.fta)||0;
     const eff=(Number(p.pts)||0)+reb+(Number(p.ast)||0)+(Number(p.stl)||0)+(Number(p.blk)||0)-(fga-fgm)-(fta-ftm)-(Number(p.to)||0);
-    return `<tr><td class="p-2 border border-gray-700">#${p.num} ${escapeHTML(p.name)}</td><td class="p-2 border border-gray-700">${formatDuration(t.total)}</td><td class="p-2 border border-gray-700">${p.pts}</td><td class="p-2 border border-gray-700">${fgm}/${fga}</td><td class="p-2 border border-gray-700">${pct(fgm,fga)}</td><td class="p-2 border border-gray-700">${tpm}/${tpa}</td><td class="p-2 border border-gray-700">${pct(tpm,tpa)}</td><td class="p-2 border border-gray-700">${ftm}/${fta}</td><td class="p-2 border border-gray-700">${pct(ftm,fta)}</td><td class="p-2 border border-gray-700">${reb}</td><td class="p-2 border border-gray-700">${p.ast}</td><td class="p-2 border border-gray-700">${p.to}</td><td class="p-2 border border-gray-700">${p.stl}</td><td class="p-2 border border-gray-700">${p.blk}</td><td class="p-2 border border-gray-700">${eff}</td></tr>`;
+    return `<tr><td class="p-2 border border-gray-700">#${p.num} ${escapeHTML(p.name)}</td><td class="p-2 border border-gray-700">${formatDuration(t.total)}</td><td class="p-2 border border-gray-700">${p.pts}</td><td class="p-2 border border-gray-700">${fgm}/${fga}</td><td class="p-2 border border-gray-700">${pct(fgm,fga)}</td><td class="p-2 border border-gray-700">${tpm}/${tpa}</td><td class="p-2 border border-gray-700">${pct(tpm,tpa)}</td><td class="p-2 border border-gray-700">${ftm}/${fta}</td><td class="p-2 border border-gray-700">${pct(ftm,fta)}</td><td class="p-2 border border-gray-700">${reb}</td><td class="p-2 border border-gray-700">${p.ast}</td><td class="p-2 border border-gray-700">${p.to}</td><td class="p-2 border border-gray-700">${p.stl}</td><td class="p-2 border border-gray-700">${p.blk}</td><td class="p-2 border border-gray-700">${p.foulsDrawn||0}</td><td class="p-2 border border-gray-700">${p.paintPoints||0}</td><td class="p-2 border border-gray-700">${p.looseBallsRecovered||0}</td><td class="p-2 border border-gray-700">${p.plusMinus||0}</td><td class="p-2 border border-gray-700">${eff}</td></tr>`;
   }).join('');
   const completed=passes.filter(p=>(p.outcome||'Completed')==='Completed').length, intercepted=passes.length-completed;
   document.getElementById('fullPassStats').textContent='Passes logged: '+passes.length+' | Completed: '+completed+' | Intercepted: '+intercepted;
@@ -810,6 +810,8 @@ function renderTeamTotals() {
   const keys = ['pts','fgm','fga','tpm','tpa','ftm','fta','oreb','dreb','ast','to','stl','blk','pf','foulsDrawn','paintPoints','looseBallsRecovered','plusMinus'];
   const t = Object.fromEntries(keys.map(k=>[k,players.reduce((s,p)=>s+(Number(p[k])||0),0)]));
   const pct = (m,a) => a ? (100*m/a).toFixed(1)+'%' : '—';
+  ['teamSecondChancePoints','teamFastBreakPoints','teamLooseBallRecoveries','teamPaintPoints','teamLooseBallsLost'].forEach((id,i)=>{const el=document.getElementById(id);if(el)el.value=[teamStats.secondChancePoints,teamStats.fastBreakPoints,teamStats.looseBallRecoveries,teamStats.paintPoints,teamStats.looseBallsLost][i];});
+  const n=players.length||1, av=k=>(t[k]/n).toFixed(1); const avg=document.getElementById('teamAverages'); if(avg)avg.textContent='Per-player averages — PTS '+av('pts')+' | REB '+((t.oreb+t.dreb)/n).toFixed(1)+' | AST '+av('ast')+' | TO '+av('to')+' | STL '+av('stl')+' | BLK '+av('blk')+' | PF '+av('pf')+' | Fouls drawn '+av('foulsDrawn')+' | Player paint PTS '+av('paintPoints')+' | Loose-ball recoveries '+av('looseBallsRecovered')+' | +/- '+av('plusMinus');
   body.innerHTML = `<tr class="font-bold text-orange-300">
     <td class="p-2 border border-gray-700">${t.pts}</td>
     <td class="p-2 border border-gray-700">${t.fgm}/${t.fga}</td><td class="p-2 border border-gray-700">${pct(t.fgm,t.fga)}</td>
