@@ -593,11 +593,16 @@ function generatePlayerEmail() {
   const pct=(m,a)=>a?(100*m/a).toFixed(1)+'%':'N/A';
   const reb=(Number(p.oreb)||0)+(Number(p.dreb)||0), t=playerTimeStats(p);
   const subject='Game Performance Summary — '+p.name;
-  const body='Hi '+recipient+',\n\nHere is the game summary for '+p.name+'.\n\n' +
-    'Minutes: '+formatDuration(t.total)+'\nPoints: '+p.pts+'\nField goals: '+p.fgm+'/'+p.fga+' ('+pct(p.fgm,p.fga)+')\n' +
-    'Three-pointers: '+p.tpm+'/'+p.tpa+' ('+pct(p.tpm,p.tpa)+')\nFree throws: '+p.ftm+'/'+p.fta+' ('+pct(p.ftm,p.fta)+')\n' +
-    'Rebounds: '+reb+' (Offensive: '+p.oreb+', Defensive: '+p.dreb+')\nAssists: '+p.ast+'\nTurnovers: '+p.to+'\nSteals: '+p.stl+'\nBlocks: '+p.blk+'\n' +
-    'Passes recorded as passer: '+passes.filter(x=>x.from===p.id).length+'\n\n' +
+  const fgPct=p.fga?(100*p.fgm/p.fga):0, ftPct=p.fta?(100*p.ftm/p.fta):0;
+  let highlight=p.pts+' points';
+  if (fgPct>=50 && p.fga>=4) highlight+=' while shooting '+fgPct.toFixed(1)+'% from the field';
+  if (reb>=6) highlight+=', plus '+reb+' rebounds';
+  if (p.ast>=4) highlight+=', with '+p.ast+' assists';
+  const body='Hi '+recipient+',\n\nHere is a summary of '+p.name+'’s performance from the game. '+p.name+' recorded '+highlight+'.\n\n' +
+    'PLAYING TIME: '+formatDuration(t.total)+'\nPOINTS: '+p.pts+'\nFIELD GOALS: '+p.fgm+'/'+p.fga+' ('+pct(p.fgm,p.fga)+')\n' +
+    'THREE-POINTERS: '+p.tpm+'/'+p.tpa+' ('+pct(p.tpm,p.tpa)+')\nFREE THROWS: '+p.ftm+'/'+p.fta+' ('+pct(p.ftm,p.fta)+')\n' +
+    'REBOUNDS: '+reb+' (Offensive: '+p.oreb+', Defensive: '+p.dreb+')\nASSISTS: '+p.ast+'\nTURNOVERS: '+p.to+'\nSTEALS: '+p.stl+'\nBLOCKS: '+p.blk+'\n' +
+    'PASSES RECORDED: '+passes.filter(x=>x.from===p.id).length+' as passer; '+passes.filter(x=>x.to===p.id).length+' as receiver.\n\n' +
     'Thank you,\nBasketball Stat Tracker';
   document.getElementById('emailSubject').value=subject;
   document.getElementById('emailDraft').value=body;
