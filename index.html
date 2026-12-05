@@ -104,7 +104,7 @@ justify-content: center;
 <!-- Free Throw Circle -->
 <div class="court-line w-36 h-36 rounded-full border-white" style="top: 28%; left: 50%; transform: translateX(-50%);"></div>
 <!-- 3-Point Line -->
-<div class="court-line w-80 h-72 rounded-b-full border-white" style="top: 0; left: 50%; transform: translateX(-50%); border-top: none;"></div>
+<svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M 4 100 L 4 46 C 4 12 96 12 96 46 L 96 100" fill="none" stroke="white" stroke-width="0.65" vector-effect="non-scaling-stroke"/></svg>
 <!-- Container for Shot Markers -->
 <div class="absolute top-1 left-[42%] w-5 h-5 rounded-full border-2 border-white bg-orange-300/70 pointer-events-none"></div><div class="absolute top-1 right-[42%] w-5 h-5 rounded-full border-2 border-white bg-orange-300/70 pointer-events-none"></div><button type="button" onclick="logLayup('left')" class="absolute top-8 left-[29%] bg-purple-700 px-2 py-1 rounded text-xs font-bold z-10">Left Layup</button><button type="button" onclick="logLayup('right')" class="absolute top-8 right-[29%] bg-purple-700 px-2 py-1 rounded text-xs font-bold z-10">Right Layup</button><div id="shotMarkers"></div>
 </div>
@@ -391,6 +391,7 @@ justify-content: center;
 let players = Array.from({ length: 12 }, (_, i) => ({
 id: i + 1,
 num: i + 1,
+pointsAllowed:0,
 name: `Player ${i + 1}`,
 min: '00:00',
 quarterMinutes: [0, 0, 0, 0], stints: [], activeStint: null, ftm: 0, fta: 0,
@@ -466,7 +467,7 @@ renderTeamList();
 renderGameHistory();
 renderTeamTotals();
 renderShotChart();
-updateScoreboard();
+renderScoreboard();
 const emailPlayerNow=players.find(p=>p.id===Number(document.getElementById('emailPlayer')?.value))||players[0];if(emailPlayerNow)renderEmailShotChart(emailPlayerNow);
 if (!document.getElementById('statsPage')?.classList.contains('hidden')) renderFullStats();
 if (!document.getElementById('emailPage')?.classList.contains('hidden')) { populateEmailPlayers(); generatePlayerEmail(); }
@@ -528,7 +529,7 @@ function logPlayerOut() {
   if (seconds===null || p.activeStint.quarter!==q || seconds>p.activeStint.inSeconds) { alert('Use a valid clock time in the same quarter, at or after the check-in time.'); return; }
   pushUndo('minutes');
   if (!Array.isArray(p.stints)) p.stints=[];
-  const pm=(Number(teamStats.teamScore)||0)-(Number(teamStats.opponentScore)||0)-(Number(p.activeStint.scoreDiffAtEntry)||0);p.plusMinus=(Number(p.plusMinus)||0)+pm;p.stints.push({...p.activeStint,outSeconds:seconds,outClock:clock,plusMinus:pm});
+  p.stints.push({...p.activeStint,outSeconds:seconds,outClock:clock});
   p.activeStint=null;
   render();
 }
@@ -823,7 +824,8 @@ ${s.isFadeaway ? 'F' : (s.make ? 'O' : 'X')}
 `).join('');
 }
 
-function updateScoreboard(){const map={teamScore:'teamScore',opponentScore:'opponentScore',teamPossessions:'possessions',opponentPossessions:'opponentPossessions',teamPointsAllowed:'pointsAllowed'};Object.entries(map).forEach(([id,key])=>{const el=document.getElementById(id);if(el)teamStats[key]=Math.max(0,Number(el.value)||0);});const margin=(teamStats.teamScore||0)-(teamStats.opponentScore||0);const out=document.getElementById('scoreboardSummary');if(out)out.textContent='Score '+teamStats.teamScore+'–'+teamStats.opponentScore+' | Margin '+margin+' | Possessions '+teamStats.possessions+'–'+teamStats.opponentPossessions+' | Points allowed '+teamStats.pointsAllowed;saveCurrentSession();}
+function renderScoreboard(){const map={teamScore:'teamScore',opponentScore:'opponentScore',teamPossessions:'possessions',opponentPossessions:'opponentPossessions',teamPointsAllowed:'pointsAllowed'};Object.entries(map).forEach(([id,key])=>{const el=document.getElementById(id);if(el)el.value=Number(teamStats[key])||0;});const margin=(teamStats.teamScore||0)-(teamStats.opponentScore||0);const out=document.getElementById('scoreboardSummary');if(out)out.textContent='Score '+teamStats.teamScore+'–'+teamStats.opponentScore+' | Margin '+margin+' | Possessions '+teamStats.possessions+'–'+teamStats.opponentPossessions+' | Points allowed '+teamStats.pointsAllowed;}
+function updateScoreboard(){const map={teamScore:'teamScore',opponentScore:'opponentScore',teamPossessions:'possessions',opponentPossessions:'opponentPossessions',teamPointsAllowed:'pointsAllowed'};Object.entries(map).forEach(([id,key])=>{const el=document.getElementById(id);if(el)teamStats[key]=Math.max(0,Number(el.value)||0);});const margin=(teamStats.teamScore||0)-(teamStats.opponentScore||0);const prior=Number(teamStats.lastScoreMargin)||0;const delta=margin-prior;if(delta!==0)players.forEach(p=>{if(p.activeStint)p.plusMinus=(Number(p.plusMinus)||0)+delta;});teamStats.lastScoreMargin=margin;renderScoreboard();saveCurrentSession();}
 function createSeason(){const name=(document.getElementById('seasonName').value||'').trim();if(!name){alert('Enter a season name.');return;}const season={id:Date.now().toString(),name,roster:players.map(p=>({id:p.id,num:p.num,name:p.name})),games:[]};seasons.unshift(season);currentSeasonId=season.id;saveSeasons();renderSeasons();document.getElementById('seasonStatus').textContent='Season created with this roster.';}
 function saveSeasons(){localStorage.setItem('basketballSeasons',JSON.stringify(seasons));localStorage.setItem('basketballCurrentSeasonId',currentSeasonId);savePersistentBackup();}
 function selectSeason(id){currentSeasonId=id;saveSeasons();renderSeasons();}
@@ -1006,7 +1008,7 @@ players = players.map((p,i) => ({
 
 render();
 renderSeasons();
-updateScoreboard();
+renderScoreboard();
 </script>
 </body>
 </html>
