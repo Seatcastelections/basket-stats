@@ -593,12 +593,12 @@ function generatePlayerEmail() {
   const pct=(m,a)=>a?(100*m/a).toFixed(1)+'%':'N/A';
   const reb=(Number(p.oreb)||0)+(Number(p.dreb)||0), t=playerTimeStats(p);
   const subject='Game Performance Summary — '+p.name;
-  const body='Hi '+recipient+',\\n\\nHere is the game summary for '+p.name+'.\\n\\n' +
-    'Minutes: '+formatDuration(t.total)+'\\nPoints: '+p.pts+'\\nField goals: '+p.fgm+'/'+p.fga+' ('+pct(p.fgm,p.fga)+')\\n' +
-    'Three-pointers: '+p.tpm+'/'+p.tpa+' ('+pct(p.tpm,p.tpa)+')\\nFree throws: '+p.ftm+'/'+p.fta+' ('+pct(p.ftm,p.fta)+')\\n' +
-    'Rebounds: '+reb+' (Offensive: '+p.oreb+', Defensive: '+p.dreb+')\\nAssists: '+p.ast+'\\nTurnovers: '+p.to+'\\nSteals: '+p.stl+'\\nBlocks: '+p.blk+'\\n' +
-    'Passes recorded as passer: '+passes.filter(x=>x.from===p.id).length+'\\n\\n' +
-    'Thank you,\\nBasketball Stat Tracker';
+  const body='Hi '+recipient+',\n\nHere is the game summary for '+p.name+'.\n\n' +
+    'Minutes: '+formatDuration(t.total)+'\nPoints: '+p.pts+'\nField goals: '+p.fgm+'/'+p.fga+' ('+pct(p.fgm,p.fga)+')\n' +
+    'Three-pointers: '+p.tpm+'/'+p.tpa+' ('+pct(p.tpm,p.tpa)+')\nFree throws: '+p.ftm+'/'+p.fta+' ('+pct(p.ftm,p.fta)+')\n' +
+    'Rebounds: '+reb+' (Offensive: '+p.oreb+', Defensive: '+p.dreb+')\nAssists: '+p.ast+'\nTurnovers: '+p.to+'\nSteals: '+p.stl+'\nBlocks: '+p.blk+'\n' +
+    'Passes recorded as passer: '+passes.filter(x=>x.from===p.id).length+'\n\n' +
+    'Thank you,\nBasketball Stat Tracker';
   document.getElementById('emailSubject').value=subject;
   document.getElementById('emailDraft').value=body;
 }
