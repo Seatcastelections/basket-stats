@@ -818,14 +818,45 @@ render();
 }
 
 function logLayup(side){const p=players.find(x=>x.id===selectedPlayerId);if(!p)return;const made=confirm('Did they make the '+side+'-side layup? OK = made, Cancel = missed.');pushUndo('shooting');p.fga=(p.fga||0)+1;if(made){p.fgm=(p.fgm||0)+1;p.pts=(p.pts||0)+2;p.paintPoints=(p.paintPoints||0)+2;}p.shots=p.shots||[];p.shots.push({x:side==='left'?42:58,y:8,make:made,is3:false,inPaint:true,shotType:'Layup',side});render();}
+function adjustShotContribution(p,shot,sign){
+if(shot.make){p.fgm=(Number(p.fgm)||0)+sign;if(shot.is3){p.tpm=(Number(p.tpm)||0)+sign;p.pts=(Number(p.pts)||0)+3*sign;}else{p.pts=(Number(p.pts)||0)+2*sign;if(shot.inPaint)p.paintPoints=(Number(p.paintPoints)||0)+2*sign;}}
+if(shot.is3)p.tpa=(Number(p.tpa)||0)+sign;
+}
+function editShot(index,event){
+if(event)event.stopPropagation();
+const p=players.find(x=>x.id===selectedPlayerId);if(!p||!p.shots||!p.shots[index])return;
+const shot=p.shots[index];
+const choice=prompt('Edit this shot:\n1 = Toggle fadeaway\n2 = Toggle layup (forces 2 points / paint)\n3 = Toggle contested\n4 = Toggle made / missed\n5 = Delete shot\n\nEnter 1–5:');
+if(choice===null)return;
+if(choice==='5'){
+if(!confirm('Delete this shot and remove its stats?'))return;
+pushUndo('shooting');adjustShotContribution(p,shot,-1);p.fga=Math.max(0,(Number(p.fga)||0)-1);p.shots.splice(index,1);
+}else if(['1','2','3','4'].includes(choice)){
+pushUndo('shooting');
+if(choice==='1')shot.isFadeaway=!shot.isFadeaway;
+if(choice==='3')shot.isContested=!shot.isContested;
+if(choice==='2'||choice==='4'){
+adjustShotContribution(p,shot,-1);
+if(choice==='2'){
+shot.isLayup=!shot.isLayup;
+if(shot.isLayup){shot.is3=false;shot.inPaint=true;shot.shotType='Layup';}
+else{const arc=50+18*(1-Math.pow(((Number(shot.x)||50)-50)/46,2));shot.is3=(Number(shot.y)||0)>arc;shot.inPaint=!shot.is3&&(shot.x>=35&&shot.x<=65&&shot.y<=45);shot.shotType=shot.inPaint?'Paint':'Field';}
+}else{shot.make=!shot.make;}
+adjustShotContribution(p,shot,1);
+}else if(choice!=='1'&&choice!=='3')return;
+}else return;
+render();saveCurrentSession();
+}
+
 function renderShots() {
 const container = document.getElementById('shotMarkers');
 const activePlayer = players.find(x => x.id === selectedPlayerId);
 if (!container || !activePlayer) return;
 
-container.innerHTML = activePlayer.shots.map(s => `
-<div class="shot-marker ${s.make ? 'bg-green-500 text-black' : 'bg-red-600 text-white'}" style="left: ${s.x}%; top: ${s.y}%;">
+container.innerHTML = activePlayer.shots.map((s,i) => `
+<div onclick="editShot(${i},event)" title="Click to edit this shot" class="shot-marker cursor-pointer ${s.make ? 'bg-green-500 text-black' : 'bg-red-600 text-white'}" style="left: ${s.x}%; top: ${s.y}%;">
 ${s.isLayup ? 'L' : (s.isFadeaway ? 'F' : (s.make ? 'O' : 'X'))}
+${s.isContested ? '<span class="absolute -top-2 -right-2 text-[9px] bg-yellow-400 text-black rounded-full px-1">C</span>' : ''}
 </div>
 `).join('');
 }
