@@ -424,7 +424,7 @@ if (!document.getElementById('emailPage')?.classList.contains('hidden')) { popul
 
 
 function parseGameClock(value) {
-  const m = String(value || '').trim().match(/^(\\d{1,2}):([0-5]\\d)$/);
+  const m = String(value || '').trim().match(/^(\d{1,2}):([0-5]\d)$/);
   if (!m) return null;
   const seconds = Number(m[1])*60 + Number(m[2]);
   return seconds <= 480 ? seconds : null;
@@ -451,7 +451,7 @@ function renderMinutes() {
   if (!body) return;
   body.innerHTML = players.map(p => {
     const t = playerTimeStats(p);
-    p.min = (t.total/60).toFixed(1).replace(/\\.0$/,'') + ' min';
+    p.min = (t.total/60).toFixed(1).replace(/\.0$/,'') + ' min';
     return `<tr><td class="p-2 border border-gray-700">#${p.num} ${escapeHTML(p.name)}</td>
       ${t.quarters.map(x=>'<td class="p-2 border border-gray-700">'+formatDuration(x)+'</td>').join('')}
       <td class="p-2 border border-gray-700 font-bold text-orange-400">${formatDuration(t.total)}</td>
