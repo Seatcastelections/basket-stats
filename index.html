@@ -806,7 +806,36 @@ ${s.isFadeaway ? 'F' : (s.make ? 'O' : 'X')}
 `).join('');
 }
 
-function saveCurrentSession() { try { localStorage.setItem('basketballGameStats', JSON.stringify({players,passes,teamStats})); } catch(e) {} }
+function savePersistentBackup() {
+  try { localStorage.setItem('basketballSafetyBackup', JSON.stringify({version:1, updatedAt:new Date().toISOString(), gameStats:{players,passes,teamStats}, gameHistory, savedTeams})); }
+  catch(e) { console.warn('Safety backup failed; download a backup file.', e); }
+}
+function saveCurrentSession() {
+  try { localStorage.setItem('basketballGameStats', JSON.stringify({players,passes,teamStats})); savePersistentBackup(); }
+  catch(e) { console.warn('Session save failed.', e); }
+}
+function downloadFullBackup() {
+  saveCurrentSession();
+  const data={app:'Basketball Stat Tracker',backupVersion:1,createdAt:new Date().toISOString(),currentSession:{players,passes,teamStats},gameHistory,savedTeams};
+  downloadText('basketball-stat-tracker-backup.json',JSON.stringify(data,null,2),'application/json');
+}
+function restoreFullBackup(event) {
+  const file=event.target.files && event.target.files[0]; if(!file)return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try { const data=JSON.parse(reader.result);
+      if(data.app!=='Basketball Stat Tracker'||!data.currentSession||!Array.isArray(data.currentSession.players))throw new Error('Invalid backup file.');
+      if(!confirm('Restore this backup? Current session, game history, and rosters will be replaced.'))return;
+      players=data.currentSession.players; passes=data.currentSession.passes||[]; teamStats={...teamStats,...(data.currentSession.teamStats||{})};
+      gameHistory=data.gameHistory||[]; savedTeams=data.savedTeams||{};
+      localStorage.setItem('basketballGameStats',JSON.stringify({players,passes,teamStats}));
+      localStorage.setItem('basketballGameHistory',JSON.stringify(gameHistory)); localStorage.setItem('basketballSavedTeams',JSON.stringify(savedTeams));
+      selectedPlayerId=players[0] ? players[0].id : 1; savePersistentBackup(); render(); renderTeamList(); alert('Backup restored.');
+    } catch(err) { alert('Restore failed: '+err.message); }
+    finally { event.target.value=''; }
+  }; reader.readAsText(file);
+}
+
 function updateTeamStat(key,value) { teamStats[key]=Math.max(0,Number(value)||0); renderTeamTotals(); saveCurrentSession(); }
 function snapshotCurrentGame() {
   return { name: (document.getElementById('gameName')?.value || '').trim() || 'Basketball Game',
