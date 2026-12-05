@@ -224,7 +224,17 @@ justify-content: center;
   </table></div>
 </div>
 
-<div class="mt-6 bg-gray-800 p-4 rounded-lg shadow"><h2 class="text-lg font-bold mb-3">Team Game Stats</h2><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2"><label>Second-chance points<input id="teamSecondChancePoints" type="number" min="0" onchange="updateTeamStat('secondChancePoints',this.value)" class="mt-1 w-full bg-gray-700 p-2 rounded"></label><label>Fast-break points<input id="teamFastBreakPoints" type="number" min="0" onchange="updateTeamStat('fastBreakPoints',this.value)" class="mt-1 w-full bg-gray-700 p-2 rounded"></label><label>Loose-ball recoveries<input id="teamLooseBallRecoveries" type="number" min="0" onchange="updateTeamStat('looseBallRecoveries',this.value)" class="mt-1 w-full bg-gray-700 p-2 rounded"></label><label>Points in paint<input id="teamPaintPoints" type="number" min="0" onchange="updateTeamStat('paintPoints',this.value)" class="mt-1 w-full bg-gray-700 p-2 rounded"></label><label>Loose balls lost<input id="teamLooseBallsLost" type="number" min="0" onchange="updateTeamStat('looseBallsLost',this.value)" class="mt-1 w-full bg-gray-700 p-2 rounded"></label></div><p id="teamAverages" class="text-sm text-gray-300 mt-3"></p></div>
+<div class="mt-6 bg-gray-800 p-4 rounded-lg shadow"><h2 class="text-lg font-bold mb-3">Team Game Stats</h2>
+  <p class="text-xs text-gray-400 mb-3">Enter team-only stats here. Points in the paint and loose-ball recoveries are calculated automatically by adding the player stats.</p>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+    <label class="text-sm">Second-chance points<input id="teamSecondChancePoints" type="number" min="0" value="0" onchange="updateTeamStat('secondChancePoints',this.value)" class="mt-1 w-full bg-gray-700 p-2 rounded"></label>
+    <label class="text-sm">Fast-break points<input id="teamFastBreakPoints" type="number" min="0" value="0" onchange="updateTeamStat('fastBreakPoints',this.value)" class="mt-1 w-full bg-gray-700 p-2 rounded"></label>
+    <label class="text-sm">Loose balls lost<input id="teamLooseBallsLost" type="number" min="0" value="0" onchange="updateTeamStat('looseBallsLost',this.value)" class="mt-1 w-full bg-gray-700 p-2 rounded"></label>
+    <div class="bg-gray-700 rounded p-3"><div class="text-xs text-gray-400">Points in paint (from players)</div><div id="teamPaintAuto" class="text-xl font-bold">0</div></div>
+    <div class="bg-gray-700 rounded p-3"><div class="text-xs text-gray-400">Loose-ball recoveries (from players)</div><div id="teamLooseAuto" class="text-xl font-bold">0</div></div>
+  </div>
+  <p id="teamAverages" class="text-sm text-gray-300 mt-3"></p>
+</div>
 <!-- Team totals -->
 <div class="mt-6 bg-gray-800 p-4 rounded-lg shadow">
   <h2 class="text-lg font-bold mb-3 border-b border-gray-700 pb-2">Team Totals</h2>
@@ -314,15 +324,39 @@ justify-content: center;
 </div>
 <div id="statsPage" class="hidden space-y-6">
   <div class="bg-gray-800 p-4 rounded-lg shadow">
-    <h2 class="text-xl font-bold mb-2">Full Stats Dashboard</h2>
-    <p class="text-sm text-gray-400 mb-3">Current game player-by-player stats, advanced percentages, playing time, and team totals.</p>
-    <div class="overflow-x-auto"><table class="w-full text-sm text-left border-collapse">
-      <thead class="bg-gray-700 text-gray-300"><tr><th class="p-2 border border-gray-600">Player</th><th class="p-2 border border-gray-600">MIN</th><th class="p-2 border border-gray-600">PTS</th><th class="p-2 border border-gray-600">FG</th><th class="p-2 border border-gray-600">FG%</th><th class="p-2 border border-gray-600">3PT</th><th class="p-2 border border-gray-600">3P%</th><th class="p-2 border border-gray-600">FT</th><th class="p-2 border border-gray-600">FT%</th><th class="p-2 border border-gray-600">REB</th><th class="p-2 border border-gray-600">AST</th><th class="p-2 border border-gray-600">TO</th><th class="p-2 border border-gray-600">STL</th><th class="p-2 border border-gray-600">BLK</th><th class="p-2 border border-gray-600">PF Drawn</th><th class="p-2 border border-gray-600">Paint PTS</th><th class="p-2 border border-gray-600">Loose Balls</th><th class="p-2 border border-gray-600">+/-</th><th class="p-2 border border-gray-600">EFF</th></tr></thead>
-      <tbody id="fullStatsBody"></tbody>
+    <h2 class="text-2xl font-bold mb-2">Full Stats Dashboard</h2>
+    <p class="text-sm text-gray-400 mb-4">Complete player and team box scores. Totals and percentages recalculate whenever you update a player's stats.</p>
+    <div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-3 mb-5" id="teamStatCards"></div>
+    <h3 class="text-lg font-bold mb-2">Player Box Score</h3>
+    <p class="text-xs text-gray-400 mb-2">Scroll horizontally to see every stat. Shooting percentages and advanced metrics are calculated automatically.</p>
+    <div class="overflow-x-auto"><table class="min-w-max w-full text-sm text-left border-collapse">
+      <thead class="bg-gray-700 text-gray-200"><tr>
+        <th class="p-2 border border-gray-600">Player</th><th class="p-2 border border-gray-600">MIN</th><th class="p-2 border border-gray-600">PTS</th>
+        <th class="p-2 border border-gray-600">FGM</th><th class="p-2 border border-gray-600">FGA</th><th class="p-2 border border-gray-600">FG%</th><th class="p-2 border border-gray-600">eFG%</th>
+        <th class="p-2 border border-gray-600">2PM</th><th class="p-2 border border-gray-600">2PA</th><th class="p-2 border border-gray-600">2P%</th>
+        <th class="p-2 border border-gray-600">3PM</th><th class="p-2 border border-gray-600">3PA</th><th class="p-2 border border-gray-600">3P%</th>
+        <th class="p-2 border border-gray-600">FTM</th><th class="p-2 border border-gray-600">FTA</th><th class="p-2 border border-gray-600">FT%</th>
+        <th class="p-2 border border-gray-600">OREB</th><th class="p-2 border border-gray-600">DREB</th><th class="p-2 border border-gray-600">REB</th><th class="p-2 border border-gray-600">REB Att.</th>
+        <th class="p-2 border border-gray-600">AST</th><th class="p-2 border border-gray-600">AST/TO</th><th class="p-2 border border-gray-600">TO</th>
+        <th class="p-2 border border-gray-600">STL</th><th class="p-2 border border-gray-600">BLK</th><th class="p-2 border border-gray-600">DEF</th><th class="p-2 border border-gray-600">PF</th><th class="p-2 border border-gray-600">Fouls Drawn</th>
+        <th class="p-2 border border-gray-600">Paint PTS</th><th class="p-2 border border-gray-600">Loose Balls</th><th class="p-2 border border-gray-600">+/-</th><th class="p-2 border border-gray-600">TS%</th><th class="p-2 border border-gray-600">EFF</th>
+      </tr></thead><tbody id="fullStatsBody"></tbody>
     </table></div>
   </div>
-  <div class="bg-gray-800 p-4 rounded-lg shadow"><h3 class="font-bold mb-2">Passing Breakdown</h3><div id="fullPassStats" class="text-sm text-gray-300"></div></div>
-  <div class="bg-gray-800 p-4 rounded-lg shadow"><h3 class="font-bold mb-2">Shooting Breakdown</h3><div id="fullShootingStats" class="text-sm text-gray-300"></div></div>
+  <div class="bg-gray-800 p-4 rounded-lg shadow">
+    <h3 class="text-xl font-bold mb-3">Team Stats</h3>
+    <p class="text-xs text-gray-400 mb-3">Player-derived stats update automatically from the player box score. Team-only stats are entered on the Game Tracker page.</p>
+    <div class="overflow-x-auto"><table class="min-w-max w-full text-sm text-left border-collapse">
+      <thead class="bg-gray-700 text-gray-200"><tr><th class="p-2 border border-gray-600">PTS</th><th class="p-2 border border-gray-600">FG</th><th class="p-2 border border-gray-600">FG%</th><th class="p-2 border border-gray-600">eFG%</th><th class="p-2 border border-gray-600">2P</th><th class="p-2 border border-gray-600">2P%</th><th class="p-2 border border-gray-600">3P</th><th class="p-2 border border-gray-600">3P%</th><th class="p-2 border border-gray-600">FT</th><th class="p-2 border border-gray-600">FT%</th><th class="p-2 border border-gray-600">OREB</th><th class="p-2 border border-gray-600">DREB</th><th class="p-2 border border-gray-600">REB</th><th class="p-2 border border-gray-600">AST</th><th class="p-2 border border-gray-600">TO</th><th class="p-2 border border-gray-600">STL</th><th class="p-2 border border-gray-600">BLK</th><th class="p-2 border border-gray-600">DEF</th><th class="p-2 border border-gray-600">PF</th><th class="p-2 border border-gray-600">Fouls Drawn</th><th class="p-2 border border-gray-600">Paint PTS</th><th class="p-2 border border-gray-600">Loose Balls</th><th class="p-2 border border-gray-600">+/-</th></tr></thead>
+      <tbody id="dashboardTeamTotals"></tbody>
+    </table></div>
+    <div id="teamExtraDashboard" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 mt-4"></div>
+    <div id="teamAverageDashboard" class="text-sm text-gray-300 mt-4"></div>
+  </div>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <div class="bg-gray-800 p-4 rounded-lg shadow"><h3 class="font-bold mb-2">Passing Breakdown</h3><div id="fullPassStats" class="text-sm text-gray-300"></div></div>
+    <div class="bg-gray-800 p-4 rounded-lg shadow"><h3 class="font-bold mb-2">Shooting Breakdown</h3><div id="fullShootingStats" class="text-sm text-gray-300"></div></div>
+  </div>
 </div>
 <div id="emailPage" class="hidden space-y-6">
   <div class="bg-gray-800 p-4 rounded-lg shadow">
@@ -572,16 +606,56 @@ function showPage(id) {
 function renderFullStats() {
   const body=document.getElementById('fullStatsBody'); if(!body)return;
   const pct=(m,a)=>a?(100*m/a).toFixed(1)+'%':'—';
+  const n=players.length||1;
+  const sums={};
+  ['pts','fgm','fga','tpm','tpa','ftm','fta','oreb','dreb','rebAtt','ast','to','stl','blk','def','pf','foulsDrawn','paintPoints','looseBallsRecovered','plusMinus'].forEach(k=>sums[k]=players.reduce((v,p)=>v+(Number(p[k])||0),0));
   body.innerHTML=players.map(p=>{
-    const t=playerTimeStats(p), reb=(Number(p.oreb)||0)+(Number(p.dreb)||0);
+    const tm=playerTimeStats(p), reb=(Number(p.oreb)||0)+(Number(p.dreb)||0);
     const fgm=Number(p.fgm)||0,fga=Number(p.fga)||0,tpm=Number(p.tpm)||0,tpa=Number(p.tpa)||0,ftm=Number(p.ftm)||0,fta=Number(p.fta)||0;
+    const twom=Math.max(0,fgm-tpm), twoa=Math.max(0,fga-tpa);
+    const efg=fga?(100*(fgm+0.5*tpm)/fga):null;
+    const tsa=fga+0.44*fta, ts=tsa?(100*(Number(p.pts)||0)/(2*tsa)):null;
+    const astTo=p.to?(Number(p.ast)/Number(p.to)).toFixed(2):(p.ast?'∞':'—');
     const eff=(Number(p.pts)||0)+reb+(Number(p.ast)||0)+(Number(p.stl)||0)+(Number(p.blk)||0)-(fga-fgm)-(fta-ftm)-(Number(p.to)||0);
-    return `<tr><td class="p-2 border border-gray-700">#${p.num} ${escapeHTML(p.name)}</td><td class="p-2 border border-gray-700">${formatDuration(t.total)}</td><td class="p-2 border border-gray-700">${p.pts}</td><td class="p-2 border border-gray-700">${fgm}/${fga}</td><td class="p-2 border border-gray-700">${pct(fgm,fga)}</td><td class="p-2 border border-gray-700">${tpm}/${tpa}</td><td class="p-2 border border-gray-700">${pct(tpm,tpa)}</td><td class="p-2 border border-gray-700">${ftm}/${fta}</td><td class="p-2 border border-gray-700">${pct(ftm,fta)}</td><td class="p-2 border border-gray-700">${reb}</td><td class="p-2 border border-gray-700">${p.ast}</td><td class="p-2 border border-gray-700">${p.to}</td><td class="p-2 border border-gray-700">${p.stl}</td><td class="p-2 border border-gray-700">${p.blk}</td><td class="p-2 border border-gray-700">${p.foulsDrawn||0}</td><td class="p-2 border border-gray-700">${p.paintPoints||0}</td><td class="p-2 border border-gray-700">${p.looseBallsRecovered||0}</td><td class="p-2 border border-gray-700">${p.plusMinus||0}</td><td class="p-2 border border-gray-700">${eff}</td></tr>`;
+    return `<tr class="hover:bg-gray-700/60">
+      <td class="p-2 border border-gray-700 whitespace-nowrap">#${p.num} ${escapeHTML(p.name)}</td><td class="p-2 border border-gray-700">${formatDuration(tm.total)}</td><td class="p-2 border border-gray-700 font-bold">${p.pts}</td>
+      <td class="p-2 border border-gray-700">${fgm}</td><td class="p-2 border border-gray-700">${fga}</td><td class="p-2 border border-gray-700">${pct(fgm,fga)}</td><td class="p-2 border border-gray-700">${efg===null?'—':efg.toFixed(1)+'%'}</td>
+      <td class="p-2 border border-gray-700">${twom}</td><td class="p-2 border border-gray-700">${twoa}</td><td class="p-2 border border-gray-700">${pct(twom,twoa)}</td>
+      <td class="p-2 border border-gray-700">${tpm}</td><td class="p-2 border border-gray-700">${tpa}</td><td class="p-2 border border-gray-700">${pct(tpm,tpa)}</td>
+      <td class="p-2 border border-gray-700">${ftm}</td><td class="p-2 border border-gray-700">${fta}</td><td class="p-2 border border-gray-700">${pct(ftm,fta)}</td>
+      <td class="p-2 border border-gray-700">${p.oreb||0}</td><td class="p-2 border border-gray-700">${p.dreb||0}</td><td class="p-2 border border-gray-700">${reb}</td><td class="p-2 border border-gray-700">${p.rebAtt||0}</td>
+      <td class="p-2 border border-gray-700">${p.ast}</td><td class="p-2 border border-gray-700">${astTo}</td><td class="p-2 border border-gray-700">${p.to}</td>
+      <td class="p-2 border border-gray-700">${p.stl}</td><td class="p-2 border border-gray-700">${p.blk}</td><td class="p-2 border border-gray-700">${p.def||0}</td><td class="p-2 border border-gray-700">${p.pf||0}</td><td class="p-2 border border-gray-700">${p.foulsDrawn||0}</td>
+      <td class="p-2 border border-gray-700">${p.paintPoints||0}</td><td class="p-2 border border-gray-700">${p.looseBallsRecovered||0}</td><td class="p-2 border border-gray-700">${p.plusMinus||0}</td><td class="p-2 border border-gray-700">${ts===null?'—':ts.toFixed(1)+'%'}</td><td class="p-2 border border-gray-700">${eff}</td>
+    </tr>`;
   }).join('');
+  const teamBody=document.getElementById('dashboardTeamTotals');
+  if(teamBody){
+    const fgm=sums.fgm,fga=sums.fga,tpm=sums.tpm,tpa=sums.tpa,ftm=sums.ftm,fta=sums.fta,twom=Math.max(0,fgm-tpm),twoa=Math.max(0,fga-tpa);
+    teamBody.innerHTML=`<tr class="font-bold text-orange-300">
+      <td class="p-2 border border-gray-700">${sums.pts}</td><td class="p-2 border border-gray-700">${fgm}/${fga}</td><td class="p-2 border border-gray-700">${pct(fgm,fga)}</td><td class="p-2 border border-gray-700">${fga?(100*(fgm+.5*tpm)/fga).toFixed(1)+'%':'—'}</td>
+      <td class="p-2 border border-gray-700">${twom}/${twoa}</td><td class="p-2 border border-gray-700">${pct(twom,twoa)}</td><td class="p-2 border border-gray-700">${tpm}/${tpa}</td><td class="p-2 border border-gray-700">${pct(tpm,tpa)}</td><td class="p-2 border border-gray-700">${ftm}/${fta}</td><td class="p-2 border border-gray-700">${pct(ftm,fta)}</td>
+      <td class="p-2 border border-gray-700">${sums.oreb}</td><td class="p-2 border border-gray-700">${sums.dreb}</td><td class="p-2 border border-gray-700">${sums.oreb+sums.dreb}</td><td class="p-2 border border-gray-700">${sums.ast}</td><td class="p-2 border border-gray-700">${sums.to}</td><td class="p-2 border border-gray-700">${sums.stl}</td><td class="p-2 border border-gray-700">${sums.blk}</td><td class="p-2 border border-gray-700">${sums.def}</td><td class="p-2 border border-gray-700">${sums.pf}</td><td class="p-2 border border-gray-700">${sums.foulsDrawn}</td><td class="p-2 border border-gray-700">${sums.paintPoints}</td><td class="p-2 border border-gray-700">${sums.looseBallsRecovered}</td><td class="p-2 border border-gray-700">${sums.plusMinus}</td>
+    </tr>`;
+  }
+  const card=(label,value)=>`<div class="bg-gray-700 rounded-lg p-3"><div class="text-xs text-gray-400">${label}</div><div class="text-xl font-bold">${value}</div></div>`;
+  const cards=document.getElementById('teamStatCards');
+  if(cards)cards.innerHTML=[
+    card('Team points',sums.pts),card('Team rebounds',sums.oreb+sums.dreb),card('Assists',sums.ast),card('Turnovers',sums.to),card('Steals',sums.stl),card('Blocks',sums.blk),
+    card('FG%',pct(sums.fgm,sums.fga)),card('3P%',pct(sums.tpm,sums.tpa)),card('FT%',pct(sums.ftm,sums.fta)),card('Team fouls',sums.pf),card('Fouls drawn',sums.foulsDrawn),card('Team +/−',sums.plusMinus)
+  ].join('');
+  const extras=document.getElementById('teamExtraDashboard');
+  if(extras)extras.innerHTML=[
+    card('Second-chance points',teamStats.secondChancePoints||0),card('Fast-break points',teamStats.fastBreakPoints||0),
+    card('Loose-ball recoveries',sums.looseBallsRecovered),card('Loose balls lost',teamStats.looseBallsLost||0),card('Points in paint',sums.paintPoints)
+  ].join('');
+  const averages=document.getElementById('teamAverageDashboard');
+  if(averages)averages.textContent='Per-player averages ('+players.length+' players): PTS '+(sums.pts/n).toFixed(1)+' | REB '+((sums.oreb+sums.dreb)/n).toFixed(1)+' | AST '+(sums.ast/n).toFixed(1)+' | TO '+(sums.to/n).toFixed(1)+' | STL '+(sums.stl/n).toFixed(1)+' | BLK '+(sums.blk/n).toFixed(1)+' | PF '+(sums.pf/n).toFixed(1)+' | Fouls drawn '+(sums.foulsDrawn/n).toFixed(1)+' | DEF '+(sums.def/n).toFixed(1);
   const completed=passes.filter(p=>(p.outcome||'Completed')==='Completed').length, intercepted=passes.length-completed;
   document.getElementById('fullPassStats').textContent='Passes logged: '+passes.length+' | Completed: '+completed+' | Intercepted: '+intercepted;
   const shots=players.flatMap(p=>p.shots||[]), makes=shots.filter(s=>s.make).length, threes=shots.filter(s=>s.is3), threesMade=threes.filter(s=>s.make).length;
   document.getElementById('fullShootingStats').textContent='Shots: '+makes+'/'+shots.length+' ('+pct(makes,shots.length)+') | 3-pointers: '+threesMade+'/'+threes.length+' ('+pct(threesMade,threes.length)+')';
+  renderTeamTotals();
 }
 function populateEmailPlayers() {
   const select=document.getElementById('emailPlayer'); if(!select)return;
@@ -806,20 +880,19 @@ function exportAllJSON() {
   downloadText('basketball-full-backup.json', JSON.stringify({exportedAt:new Date().toISOString(),gameHistory,currentSession:currentExportSnapshot()},null,2), 'application/json');
 }
 function renderTeamTotals() {
-  const body = document.getElementById('teamTotalsBody');
-  if (!body) return;
-  const keys = ['pts','fgm','fga','tpm','tpa','ftm','fta','oreb','dreb','ast','to','stl','blk','pf','foulsDrawn','paintPoints','looseBallsRecovered','plusMinus'];
-  const t = Object.fromEntries(keys.map(k=>[k,players.reduce((s,p)=>s+(Number(p[k])||0),0)]));
-  const pct = (m,a) => a ? (100*m/a).toFixed(1)+'%' : '—';
-  ['teamSecondChancePoints','teamFastBreakPoints','teamLooseBallRecoveries','teamPaintPoints','teamLooseBallsLost'].forEach((id,i)=>{const el=document.getElementById(id);if(el)el.value=[teamStats.secondChancePoints,teamStats.fastBreakPoints,teamStats.looseBallRecoveries,teamStats.paintPoints,teamStats.looseBallsLost][i];});
-  const n=players.length||1, av=k=>(t[k]/n).toFixed(1); const avg=document.getElementById('teamAverages'); if(avg)avg.textContent='Per-player averages — PTS '+av('pts')+' | REB '+((t.oreb+t.dreb)/n).toFixed(1)+' | AST '+av('ast')+' | TO '+av('to')+' | STL '+av('stl')+' | BLK '+av('blk')+' | PF '+av('pf')+' | Fouls drawn '+av('foulsDrawn')+' | Player paint PTS '+av('paintPoints')+' | Loose-ball recoveries '+av('looseBallsRecovered')+' | +/- '+av('plusMinus');
-  body.innerHTML = `<tr class="font-bold text-orange-300">
-    <td class="p-2 border border-gray-700">${t.pts}</td>
-    <td class="p-2 border border-gray-700">${t.fgm}/${t.fga}</td><td class="p-2 border border-gray-700">${pct(t.fgm,t.fga)}</td>
-    <td class="p-2 border border-gray-700">${t.tpm}/${t.tpa}</td><td class="p-2 border border-gray-700">${pct(t.tpm,t.tpa)}</td>
-    <td class="p-2 border border-gray-700">${t.ftm}/${t.fta}</td><td class="p-2 border border-gray-700">${pct(t.ftm,t.fta)}</td>
-    <td class="p-2 border border-gray-700">${t.oreb+t.dreb}</td><td class="p-2 border border-gray-700">${t.ast}</td>
-    <td class="p-2 border border-gray-700">${t.to}</td><td class="p-2 border border-gray-700">${t.stl}</td><td class="p-2 border border-gray-700">${t.blk}</td><td class="p-2 border border-gray-700">${t.pf}</td><td class="p-2 border border-gray-700">${t.foulsDrawn}</td><td class="p-2 border border-gray-700">${t.paintPoints}</td><td class="p-2 border border-gray-700">${t.looseBallsRecovered}</td><td class="p-2 border border-gray-700">${t.plusMinus}</td>
+  const body=document.getElementById('teamTotalsBody'); if(!body)return;
+  const keys=['pts','fgm','fga','tpm','tpa','ftm','fta','oreb','dreb','ast','to','stl','blk','pf','def','foulsDrawn','paintPoints','looseBallsRecovered','plusMinus','rebAtt'];
+  const t=Object.fromEntries(keys.map(k=>[k,players.reduce((v,p)=>v+(Number(p[k])||0),0)]));
+  const pct=(m,a)=>a?(100*m/a).toFixed(1)+'%':'—';
+  const paint=document.getElementById('teamPaintAuto');if(paint)paint.textContent=t.paintPoints;
+  const loose=document.getElementById('teamLooseAuto');if(loose)loose.textContent=t.looseBallsRecovered;
+  const n=players.length||1,av=k=>(t[k]/n).toFixed(1);
+  const avg=document.getElementById('teamAverages');if(avg)avg.textContent='Per-player averages — PTS '+av('pts')+' | REB '+((t.oreb+t.dreb)/n).toFixed(1)+' | AST '+av('ast')+' | TO '+av('to')+' | STL '+av('stl')+' | BLK '+av('blk')+' | PF '+av('pf')+' | Fouls drawn '+av('foulsDrawn')+' | DEF '+av('def')+' | +/- '+av('plusMinus');
+  body.innerHTML=`<tr class="font-bold text-orange-300">
+    <td class="p-2 border border-gray-700">${t.pts}</td><td class="p-2 border border-gray-700">${t.fgm}/${t.fga}</td><td class="p-2 border border-gray-700">${pct(t.fgm,t.fga)}</td>
+    <td class="p-2 border border-gray-700">${t.tpm}/${t.tpa}</td><td class="p-2 border border-gray-700">${pct(t.tpm,t.tpa)}</td><td class="p-2 border border-gray-700">${t.ftm}/${t.fta}</td><td class="p-2 border border-gray-700">${pct(t.ftm,t.fta)}</td>
+    <td class="p-2 border border-gray-700">${t.oreb+t.dreb}</td><td class="p-2 border border-gray-700">${t.ast}</td><td class="p-2 border border-gray-700">${t.to}</td><td class="p-2 border border-gray-700">${t.stl}</td><td class="p-2 border border-gray-700">${t.blk}</td>
+    <td class="p-2 border border-gray-700">${t.pf}</td><td class="p-2 border border-gray-700">${t.foulsDrawn}</td><td class="p-2 border border-gray-700">${t.paintPoints}</td><td class="p-2 border border-gray-700">${t.looseBallsRecovered}</td><td class="p-2 border border-gray-700">${t.plusMinus}</td>
   </tr>`;
 }
 function renderShotChart() {
