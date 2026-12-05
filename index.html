@@ -104,7 +104,7 @@ justify-content: center;
 <!-- Free Throw Circle -->
 <div class="court-line w-36 h-36 rounded-full border-white" style="top: 28%; left: 50%; transform: translateX(-50%);"></div>
 <!-- 3-Point Line -->
-<svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M 4 100 L 4 46 C 4 12 96 12 96 46 L 96 100" fill="none" stroke="white" stroke-width="0.65" vector-effect="non-scaling-stroke"/></svg>
+<svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M 4 0 L 4 55 C 4 92 96 92 96 55 L 96 0" fill="none" stroke="white" stroke-width="0.65" vector-effect="non-scaling-stroke"/></svg>
 <!-- Container for Shot Markers -->
 <div class="absolute top-1 left-[42%] w-5 h-5 rounded-full border-2 border-white bg-orange-300/70 pointer-events-none"></div><div class="absolute top-1 right-[42%] w-5 h-5 rounded-full border-2 border-white bg-orange-300/70 pointer-events-none"></div><button type="button" onclick="logLayup('left')" class="absolute top-8 left-[29%] bg-purple-700 px-2 py-1 rounded text-xs font-bold z-10">Left Layup</button><button type="button" onclick="logLayup('right')" class="absolute top-8 right-[29%] bg-purple-700 px-2 py-1 rounded text-xs font-bold z-10">Right Layup</button><div id="shotMarkers"></div>
 </div>
@@ -304,7 +304,7 @@ justify-content: center;
     </label>
     <label class="text-sm">Passer's location
       <select id="passLocation" class="mt-1 w-full bg-gray-700 p-2 rounded text-white">
-        <option>Behind 3-point line</option><option>In between</option><option>Paint</option>
+        <option>Behind 3-point line</option><option>In between</option><option>Paint</option><option>Behind Half</option>
       </select>
     </label>
     <label class="text-sm">Receiver / shooter's location
@@ -789,8 +789,9 @@ const y = ((e.clientY - rect.top) / rect.height) * 100;
 const make = confirm("Did they MAKE the shot?\n\nPress OK for MADE shot, Cancel for MISSED shot.");
 const isFadeaway = document.getElementById('fadeawayCheck').checked;
 const isContested = document.getElementById('contestedCheck').checked;
-const is3 = y > 50 || x < 20 || x > 80;
-const inPaint = !is3 && x>=34 && x<=66 && y<=55;
+const arcBoundary=50+18*(1-Math.pow((x-50)/46,2));
+const is3 = y > arcBoundary;
+const inPaint = !is3 && x>=35 && x<=65 && y<=45;
 
 const p = players.find(x => x.id === selectedPlayerId);
 if (p) {
@@ -831,7 +832,19 @@ function saveSeasons(){localStorage.setItem('basketballSeasons',JSON.stringify(s
 function selectSeason(id){currentSeasonId=id;saveSeasons();renderSeasons();}
 function saveGameToSeason(){const season=seasons.find(x=>x.id===currentSeasonId);if(!season){alert('Create or select a season first.');return;}season.games.unshift(snapshotCurrentGame());saveSeasons();renderSeasons();document.getElementById('seasonStatus').textContent='Current game saved to '+season.name+'.';}
 function loadSeasonRoster(){const season=seasons.find(x=>x.id===currentSeasonId);if(!season)return;if(!confirm('Load this season roster? Current game stats will be reset.'))return;players=season.roster.map((p,i)=>({id:p.id??i+1,num:p.num,name:p.name,min:'00:00',quarterMinutes:[0,0,0,0],stints:[],activeStint:null,ftm:0,fta:0,pts:0,fgm:0,fga:0,tpm:0,tpa:0,ast:0,to:0,rebAtt:0,oreb:0,dreb:0,stl:0,blk:0,def:0,pf:0,foulsDrawn:0,paintPoints:0,looseBallsRecovered:0,pointsAllowed:0,plusMinus:0,shots:[]}));passes=[];teamStats={secondChancePoints:0,fastBreakPoints:0,looseBallRecoveries:0,paintPoints:0,looseBallsLost:0,teamScore:0,opponentScore:0,possessions:0,opponentPossessions:0,pointsAllowed:0};render();}
-function renderSeasons(){const sel=document.getElementById('seasonSelect');if(!sel)return;sel.innerHTML='<option value="">Choose season</option>'+seasons.map(x=>'<option value="'+escapeHTML(x.id)+'">'+escapeHTML(x.name)+'</option>').join('');if(seasons.some(x=>x.id===currentSeasonId))sel.value=currentSeasonId;const season=seasons.find(x=>x.id===currentSeasonId),out=document.getElementById('seasonSummary');if(!season){out.innerHTML='<p class="text-gray-400">Create a season to begin tracking.</p>';return;}const games=season.games||[],keys=['pts','ast','to','stl','blk','oreb','dreb'];const sums=Object.fromEntries(keys.map(k=>[k,games.reduce((a,g)=>a+(g.players||[]).reduce((b,p)=>b+(Number(p[k])||0),0),0)]));const n=games.length||1;out.innerHTML='<h3 class="font-bold">'+escapeHTML(season.name)+' — '+games.length+' games</h3><p class="text-sm text-gray-300 my-2">Per-game averages: PTS '+(sums.pts/n).toFixed(1)+' | AST '+(sums.ast/n).toFixed(1)+' | TO '+(sums.to/n).toFixed(1)+' | STL '+(sums.stl/n).toFixed(1)+' | REB '+((sums.oreb+sums.dreb)/n).toFixed(1)+'</p>'+games.map((g,i)=>'<div class="border-t border-gray-700 p-2">'+escapeHTML(g.name)+' — '+new Date(g.savedAt).toLocaleDateString()+' <button onclick="loadSeasonGame('+i+')" class="bg-blue-700 px-2 py-1 rounded ml-2">Load</button></div>').join('');}
+function renderSeasons(){
+ const sel=document.getElementById('seasonSelect');if(!sel)return;
+ sel.innerHTML='<option value="">Choose season</option>'+seasons.map(x=>'<option value="'+escapeHTML(x.id)+'">'+escapeHTML(x.name)+'</option>').join('');
+ if(seasons.some(x=>x.id===currentSeasonId))sel.value=currentSeasonId;
+ const season=seasons.find(x=>x.id===currentSeasonId),out=document.getElementById('seasonSummary');
+ if(!season){out.innerHTML='<p class="text-gray-400">Create a season to begin tracking.</p>';return;}
+ const games=season.games||[],keys=['pts','ast','to','stl','blk','oreb','dreb','fgm','fga','tpm','tpa','ftm','fta','plusMinus'];
+ const sums=Object.fromEntries(keys.map(k=>[k,games.reduce((a,g)=>a+(g.players||[]).reduce((b,p)=>b+(Number(p[k])||0),0),0)]));
+ const n=games.length||1;
+ const roster=season.roster||[];
+ const playerRows=roster.map(r=>{const gp=games.filter(g=>(g.players||[]).some(p=>p.id===r.id));const total=k=>games.reduce((a,g)=>a+((g.players||[]).find(p=>p.id===r.id)?Number((g.players||[]).find(p=>p.id===r.id)[k])||0:0),0);return '<tr class="border-t border-gray-700"><td class="p-2">#'+r.num+' '+escapeHTML(r.name)+'</td><td class="p-2">'+gp.length+'</td><td class="p-2">'+(total('pts')/n).toFixed(1)+'</td><td class="p-2">'+(total('oreb')+total('dreb'))/n.toFixed(1)+'</td><td class="p-2">'+(total('ast')/n).toFixed(1)+'</td><td class="p-2">'+(total('stl')/n).toFixed(1)+'</td><td class="p-2">'+(total('blk')/n).toFixed(1)+'</td><td class="p-2">'+(total('plusMinus')/n).toFixed(1)+'</td></tr>';}).join('');
+ out.innerHTML='<h3 class="font-bold text-lg">'+escapeHTML(season.name)+' — '+games.length+' games</h3><p class="text-sm text-gray-300 my-2">Team averages per game: PTS '+(sums.pts/n).toFixed(1)+' | AST '+(sums.ast/n).toFixed(1)+' | TO '+(sums.to/n).toFixed(1)+' | STL '+(sums.stl/n).toFixed(1)+' | REB '+((sums.oreb+sums.dreb)/n).toFixed(1)+' | FG '+sums.fgm+'/'+sums.fga+' | 3P '+sums.tpm+'/'+sums.tpa+'</p><h4 class="font-bold mt-4 mb-2">Player season averages</h4><div class="overflow-x-auto"><table class="w-full text-sm"><thead class="bg-gray-700"><tr><th class="p-2 text-left">Player</th><th class="p-2">GP</th><th class="p-2">PTS</th><th class="p-2">REB</th><th class="p-2">AST</th><th class="p-2">STL</th><th class="p-2">BLK</th><th class="p-2">+/-</th></tr></thead><tbody>'+playerRows+'</tbody></table></div><h4 class="font-bold mt-4 mb-2">Game log</h4>'+games.map((g,i)=>'<div class="border-t border-gray-700 p-2">'+escapeHTML(g.name)+' — '+new Date(g.savedAt).toLocaleDateString()+' <button onclick="loadSeasonGame('+i+')" class="bg-blue-700 px-2 py-1 rounded ml-2">Load</button></div>').join('');
+}
 function loadSeasonGame(i){const season=seasons.find(x=>x.id===currentSeasonId),g=season?.games?.[i];if(!g||!confirm('Load this saved season game?'))return;players=JSON.parse(JSON.stringify(g.players||[]));passes=JSON.parse(JSON.stringify(g.passes||[]));teamStats={...teamStats,...(g.teamStats||{})};render();showPage('gamePage');}
 function importGameFile(event){const file=event.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const d=JSON.parse(reader.result);if(!confirm('Import this game or backup? Current session data will be replaced.'))return;const g=d.currentSession||d;if(!Array.isArray(g.players))throw Error('Unsupported JSON backup format.');players=g.players;passes=g.passes||[];teamStats={...teamStats,...(g.teamStats||{})};if(Array.isArray(d.gameHistory))gameHistory=d.gameHistory;if(d.savedTeams)savedTeams=d.savedTeams;if(Array.isArray(d.seasons))seasons=d.seasons;currentSeasonId=d.currentSeasonId||currentSeasonId;localStorage.setItem('basketballGameHistory',JSON.stringify(gameHistory));localStorage.setItem('basketballSavedTeams',JSON.stringify(savedTeams));saveSeasons();render();renderSeasons();alert('Import complete.');}catch(e){alert('Import failed: '+e.message);}finally{event.target.value='';}};reader.readAsText(file);}
 function renderEmailShotChart(p){const box=document.getElementById('emailShotMarkers');if(!box||!p)return;box.innerHTML=(p.shots||[]).map(s=>'<div class="shot-marker '+(s.make?'bg-green-500 text-black':'bg-red-600 text-white')+'" style="left:'+s.x+'%;top:'+s.y+'%">'+(s.make?'●':'×')+'</div>').join('');const made=(p.shots||[]).filter(s=>s.make).length;document.getElementById('emailShotSummary').textContent=made+'/'+(p.shots||[]).length+' made shots';}
