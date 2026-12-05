@@ -101,6 +101,83 @@ justify-content: center;
 </div>
 </div>
 
+
+<!-- Game minutes by quarter -->
+<div class="mt-6 bg-gray-800 p-4 rounded-lg shadow">
+  <div class="flex flex-wrap justify-between items-center gap-2 mb-3 border-b border-gray-700 pb-2">
+    <h2 class="text-lg font-bold">Game Minutes — 4 × 8-Minute Quarters</h2>
+    <span class="text-xs text-gray-400">Enter how many minutes each player played in each quarter (0–8).</span>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm text-left border-collapse">
+      <thead class="bg-gray-700 text-gray-300"><tr>
+        <th class="p-2 border border-gray-600">Player</th>
+        <th class="p-2 border border-gray-600">Q1</th><th class="p-2 border border-gray-600">Q2</th>
+        <th class="p-2 border border-gray-600">Q3</th><th class="p-2 border border-gray-600">Q4</th>
+        <th class="p-2 border border-gray-600">Total</th>
+      </tr></thead><tbody id="minutesBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Passing tracker -->
+<div class="mt-6 bg-gray-800 p-4 rounded-lg shadow">
+  <h2 class="text-lg font-bold mb-3 border-b border-gray-700 pb-2">Pass Tracker</h2>
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+    <label class="text-sm">Who passed?
+      <select id="passerSelect" class="mt-1 w-full bg-gray-700 p-2 rounded text-white"></select>
+    </label>
+    <label class="text-sm">Who received it?
+      <select id="receiverSelect" class="mt-1 w-full bg-gray-700 p-2 rounded text-white"></select>
+    </label>
+    <label class="text-sm">Where was the pass?
+      <select id="passLocation" class="mt-1 w-full bg-gray-700 p-2 rounded text-white">
+        <option value="Behind 3-point line">Behind 3-point line</option>
+        <option value="In between">In between</option>
+        <option value="Paint">Paint</option>
+      </select>
+    </label>
+    <button onclick="logPass()" class="bg-indigo-600 hover:bg-indigo-500 p-2 rounded font-bold">Log Pass</button>
+  </div>
+  <div class="overflow-x-auto mt-4">
+    <table class="w-full text-sm text-left border-collapse">
+      <thead class="bg-gray-700 text-gray-300"><tr><th class="p-2 border border-gray-600">Passer</th><th class="p-2 border border-gray-600">Receiver</th><th class="p-2 border border-gray-600">Location</th><th class="p-2 border border-gray-600">Count</th></tr></thead>
+      <tbody id="passesBody"></tbody>
+    </table>
+  </div>
+  <div id="passSummary" class="text-sm text-gray-300 mt-3"></div>
+</div>
+
+<!-- Free throw tracker -->
+<div class="mt-6 bg-gray-800 p-4 rounded-lg shadow">
+  <h2 class="text-lg font-bold mb-3 border-b border-gray-700 pb-2">Free Throws</h2>
+  <p class="text-xs text-gray-400 mb-3">Use the active player selector above, then log a make or attempt.</p>
+  <div class="flex flex-wrap gap-2">
+    <button onclick="logFreeThrow(true)" class="bg-green-600 hover:bg-green-500 px-4 py-2 rounded font-bold">+ Made Free Throw</button>
+    <button onclick="logFreeThrow(false)" class="bg-red-600 hover:bg-red-500 px-4 py-2 rounded font-bold">+ Missed Free Throw</button>
+  </div>
+  <div class="overflow-x-auto mt-4">
+    <table class="w-full text-sm text-left border-collapse">
+      <thead class="bg-gray-700 text-gray-300"><tr><th class="p-2 border border-gray-600">Player</th><th class="p-2 border border-gray-600">FT Made</th><th class="p-2 border border-gray-600">FT Attempted</th><th class="p-2 border border-gray-600">FT %</th></tr></thead>
+      <tbody id="freeThrowsBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Saved team roster -->
+<div class="mt-6 bg-gray-800 p-4 rounded-lg shadow">
+  <h2 class="text-lg font-bold mb-3 border-b border-gray-700 pb-2">Team Roster</h2>
+  <p class="text-xs text-gray-400 mb-3">Save your player names and jersey numbers once, then load that roster for future games.</p>
+  <div class="flex flex-wrap gap-2 items-center">
+    <input id="teamName" type="text" placeholder="Team name" class="bg-gray-700 text-white p-2 rounded">
+    <button onclick="saveTeam()" class="bg-green-600 hover:bg-green-500 px-3 py-2 rounded font-bold">Save Current Team</button>
+    <select id="savedTeams" class="bg-gray-700 text-white p-2 rounded"><option value="">Choose saved team</option></select>
+    <button onclick="loadTeam()" class="bg-blue-600 hover:bg-blue-500 px-3 py-2 rounded font-bold">Load Team</button>
+    <button onclick="deleteTeam()" class="bg-red-700 hover:bg-red-600 px-3 py-2 rounded font-bold">Delete Team</button>
+  </div>
+  <p id="teamStatus" class="text-sm text-gray-400 mt-2"></p>
+</div>
+
 <!-- Fully Editable Box Score Table -->
 <div class="mt-6 bg-gray-800 p-4 rounded-lg shadow overflow-x-auto">
 <div class="flex justify-between items-center mb-3 border-b border-gray-700 pb-2">
@@ -142,11 +219,14 @@ id: i + 1,
 num: i + 1,
 name: `Player ${i + 1}`,
 min: '00:00',
+quarterMinutes: [0, 0, 0, 0], ftm: 0, fta: 0,
 pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0,
 ast: 0, to: 0, rebAtt: 0, oreb: 0, dreb: 0,
 stl: 0, blk: 0, def: 0, pf: 0, shots: []
 }));
 let selectedPlayerId = 1;
+let passes = [];
+let savedTeams = JSON.parse(localStorage.getItem('basketballSavedTeams') || '{}');
 
 function render() {
 const select = document.getElementById('playerSelect');
@@ -186,6 +266,118 @@ tbody.innerHTML = players.map(p => `
 `).join('');
 
 renderShots();
+renderMinutes();
+renderPasses();
+renderFreeThrows();
+renderTeamList();
+}
+
+
+function renderMinutes() {
+  const body = document.getElementById('minutesBody');
+  if (!body) return;
+  body.innerHTML = players.map(p => {
+    if (!Array.isArray(p.quarterMinutes)) p.quarterMinutes = [0,0,0,0];
+    const total = p.quarterMinutes.reduce((a,b) => a + (Number(b)||0), 0);
+    p.min = total.toFixed(1).replace(/\.0$/, '') + ' min';
+    return `<tr>
+      <td class="p-2 border border-gray-700">#${p.num} ${p.name}</td>
+      ${[0,1,2,3].map(q => `<td class="p-1 border border-gray-700"><input type="number" min="0" max="8" step="0.5" value="${p.quarterMinutes[q] || 0}" onchange="updateQuarterMinutes(${p.id},${q},this.value)" class="bg-gray-700 p-1 rounded w-16 text-center text-white"></td>`).join('')}
+      <td class="p-2 border border-gray-700 font-bold text-orange-400">${total} min</td>
+    </tr>`;
+  }).join('');
+}
+function updateQuarterMinutes(id, quarter, value) {
+  const p = players.find(x => x.id === id);
+  const n = Number(value);
+  if (!p || !Number.isFinite(n) || n < 0 || n > 8) { alert('Enter a value from 0 to 8 minutes.'); render(); return; }
+  if (!Array.isArray(p.quarterMinutes)) p.quarterMinutes = [0,0,0,0];
+  p.quarterMinutes[quarter] = n;
+  render();
+}
+function renderPasses() {
+  const passer = document.getElementById('passerSelect');
+  const receiver = document.getElementById('receiverSelect');
+  if (!passer || !receiver) return;
+  const opts = players.map(p => `<option value="${p.id}">#${p.num} ${p.name}</option>`).join('');
+  const oldPasser = passer.value, oldReceiver = receiver.value;
+  passer.innerHTML = opts; receiver.innerHTML = opts;
+  if (players.some(p => String(p.id) === oldPasser)) passer.value = oldPasser;
+  if (players.some(p => String(p.id) === oldReceiver)) receiver.value = oldReceiver;
+  const body = document.getElementById('passesBody');
+  const grouped = {};
+  passes.forEach(x => {
+    const key = [x.from,x.to,x.location].join('|');
+    grouped[key] = (grouped[key] || 0) + 1;
+  });
+  body.innerHTML = Object.entries(grouped).map(([key,count]) => {
+    const [from,to,location] = key.split('|');
+    const a = players.find(p => p.id === Number(from)), b = players.find(p => p.id === Number(to));
+    return `<tr><td class="p-2 border border-gray-700">${a ? '#'+a.num+' '+a.name : 'Unknown'}</td><td class="p-2 border border-gray-700">${b ? '#'+b.num+' '+b.name : 'Unknown'}</td><td class="p-2 border border-gray-700">${location}</td><td class="p-2 border border-gray-700 font-bold">${count}</td></tr>`;
+  }).join('') || '<tr><td colspan="4" class="p-2 text-gray-400">No passes logged yet.</td></tr>';
+  document.getElementById('passSummary').textContent = 'Total passes logged: ' + passes.length;
+}
+function logPass() {
+  const from = Number(document.getElementById('passerSelect').value);
+  const to = Number(document.getElementById('receiverSelect').value);
+  const location = document.getElementById('passLocation').value;
+  if (!from || !to || from === to) { alert('Choose two different players for a pass.'); return; }
+  passes.push({from,to,location});
+  renderPasses();
+}
+function renderFreeThrows() {
+  const body = document.getElementById('freeThrowsBody');
+  if (!body) return;
+  body.innerHTML = players.map(p => {
+    const pct = p.fta ? (100*p.ftm/p.fta).toFixed(1)+'%' : '—';
+    return `<tr><td class="p-2 border border-gray-700">#${p.num} ${p.name}</td><td class="p-2 border border-gray-700">${p.ftm || 0}</td><td class="p-2 border border-gray-700">${p.fta || 0}</td><td class="p-2 border border-gray-700">${pct}</td></tr>`;
+  }).join('');
+}
+function logFreeThrow(made) {
+  const p = players.find(x => x.id === selectedPlayerId);
+  if (!p) return;
+  p.fta = (p.fta || 0) + 1;
+  if (made) { p.ftm = (p.ftm || 0) + 1; p.pts += 1; }
+  render();
+}
+function renderTeamList() {
+  const select = document.getElementById('savedTeams');
+  if (!select) return;
+  const current = select.value;
+  select.innerHTML = '<option value="">Choose saved team</option>' + Object.keys(savedTeams).map(n => `<option value="${n.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">${n}</option>`).join('');
+  if (savedTeams[current]) select.value = current;
+}
+function saveTeam() {
+  const name = document.getElementById('teamName').value.trim();
+  if (!name) { alert('Enter a team name first.'); return; }
+  savedTeams[name] = players.map(p => ({id:p.id,num:p.num,name:p.name}));
+  localStorage.setItem('basketballSavedTeams', JSON.stringify(savedTeams));
+  document.getElementById('teamStatus').textContent = 'Saved roster: ' + name;
+  renderTeamList();
+  document.getElementById('savedTeams').value = name;
+}
+function loadTeam() {
+  const name = document.getElementById('savedTeams').value;
+  if (!name || !savedTeams[name]) { alert('Choose a saved team first.'); return; }
+  const roster = savedTeams[name];
+  players = roster.map((r,i) => ({
+    id: i+1, num:r.num, name:r.name, min:'00:00', quarterMinutes:[0,0,0,0],
+    pts:0, fgm:0, fga:0, tpm:0, tpa:0, ftm:0, fta:0,
+    ast:0,to:0,rebAtt:0,oreb:0,dreb:0,stl:0,blk:0,def:0,pf:0,shots:[]
+  }));
+  selectedPlayerId = players.length ? players[0].id : 1;
+  passes = [];
+  document.getElementById('teamStatus').textContent = 'Loaded roster: ' + name + '. Game statistics have been reset.';
+  render();
+}
+function deleteTeam() {
+  const name = document.getElementById('savedTeams').value;
+  if (!name || !savedTeams[name]) { alert('Choose a saved team first.'); return; }
+  if (!confirm('Delete saved team "' + name + '"?')) return;
+  delete savedTeams[name];
+  localStorage.setItem('basketballSavedTeams', JSON.stringify(savedTeams));
+  document.getElementById('teamStatus').textContent = 'Deleted roster: ' + name;
+  renderTeamList();
 }
 
 function selectPlayer(id) {
@@ -261,13 +453,15 @@ ${s.isFadeaway ? 'F' : (s.make ? 'O' : 'X')}
 }
 
 function saveGame() {
-localStorage.setItem('basketballGameStats', JSON.stringify(players));
+localStorage.setItem('basketballGameStats', JSON.stringify({players, passes}));
 alert('Game statistics successfully saved!');
 }
 
 function newGame() {
 if (confirm('Start a new game session? Unsaved progress will be reset.')) {
+passes = [];
 players.forEach(p => {
+p.quarterMinutes = [0,0,0,0]; p.ftm = 0; p.fta = 0;
 p.min = '00:00'; p.pts = 0; p.fgm = 0; p.fga = 0; p.tpm = 0; p.tpa = 0;
 p.ast = 0; p.to = 0; p.rebAtt = 0; p.oreb = 0; p.dreb = 0;
 p.stl = 0; p.blk = 0; p.def = 0; p.pf = 0; p.shots = [];
@@ -278,8 +472,18 @@ render();
 
 const saved = localStorage.getItem('basketballGameStats');
 if (saved) {
-try { players = JSON.parse(saved); } catch (e) {}
+  try {
+    const parsed = JSON.parse(saved);
+    if (Array.isArray(parsed)) players = parsed;
+    else { players = parsed.players || players; passes = parsed.passes || []; }
+  } catch (e) {}
 }
+players = players.map((p,i) => ({
+  ...p, id: p.id ?? i+1,
+  quarterMinutes: Array.isArray(p.quarterMinutes) ? p.quarterMinutes : [0,0,0,0],
+  ftm: p.ftm || 0, fta: p.fta || 0, shots: p.shots || []
+}));
+
 render();
 </script>
 </body>
