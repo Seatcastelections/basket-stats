@@ -112,6 +112,7 @@ justify-content: center;
 </div>
 
 
+<div class="mt-6 bg-gray-800 p-4 rounded-lg shadow"><h2 class="text-lg font-bold mb-3">Team Score & Possessions</h2><div class="grid grid-cols-2 md:grid-cols-5 gap-3"><label>Our score<input id="teamScore" type="number" min="0" value="0" onchange="updateScoreboard()" class="mt-1 w-full bg-gray-700 p-2 rounded"></label><label>Opponent score<input id="opponentScore" type="number" min="0" value="0" onchange="updateScoreboard()" class="mt-1 w-full bg-gray-700 p-2 rounded"></label><label>Our possessions<input id="teamPossessions" type="number" min="0" value="0" onchange="updateScoreboard()" class="mt-1 w-full bg-gray-700 p-2 rounded"></label><label>Opponent possessions<input id="opponentPossessions" type="number" min="0" value="0" onchange="updateScoreboard()" class="mt-1 w-full bg-gray-700 p-2 rounded"></label><label>Points allowed<input id="teamPointsAllowed" type="number" min="0" value="0" onchange="updateScoreboard()" class="mt-1 w-full bg-gray-700 p-2 rounded"></label></div><p id="scoreboardSummary" class="text-sm text-orange-300 font-bold mt-3"></p></div>
 <!-- Exact playing-time log -->
 <div class="mt-6 bg-gray-800 p-4 rounded-lg shadow">
   <div class="flex flex-wrap justify-between items-center gap-2 mb-3 border-b border-gray-700 pb-2">
@@ -236,7 +237,7 @@ justify-content: center;
   <h2 class="text-lg font-bold mb-2 border-b border-gray-700 pb-2">Export Game Stats</h2>
   <p class="text-xs text-gray-400 mb-3">Export saved game history plus the current session. CSV is useful for spreadsheets; JSON keeps the complete shot and pass logs for backup.</p>
   <div class="flex flex-wrap gap-2">
-    <button onclick="exportAllCSV()" class="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded font-bold">Export All Stats (CSV)</button>
+    <label class="inline-block bg-blue-700 px-3 py-2 rounded cursor-pointer font-bold mb-3">Import Game / Backup<input type="file" accept=".json,application/json" class="hidden" onchange="importGameFile(event)"></label><button onclick="exportAllCSV()" class="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded font-bold">Export All Stats (CSV)</button>
     <button onclick="exportAllJSON()" class="bg-indigo-600 hover:bg-indigo-500 px-4 py-2 rounded font-bold">Export Full Backup (JSON)</button>
   </div>
   <p id="exportStatus" class="text-xs text-gray-400 mt-2"></p>
@@ -366,6 +367,7 @@ justify-content: center;
   </div>
 </div>
 <div id="emailPage" class="hidden space-y-6">
+  <div class="bg-gray-800 p-4 rounded-lg shadow"><h2 class="text-xl font-bold mb-2">Overall Team Summary</h2><textarea id="teamEmailSummary" rows="7" readonly class="w-full bg-gray-700 p-3 rounded"></textarea><button onclick="generateTeamEmail()" class="bg-indigo-600 px-4 py-2 rounded mt-2">Generate Team Summary</button><button onclick="copyTeamEmail()" class="bg-green-600 px-4 py-2 rounded mt-2 ml-2">Copy Summary</button></div>
   <div class="bg-gray-800 p-4 rounded-lg shadow">
     <h2 class="text-xl font-bold mb-2">Player Performance Email</h2>
     <p class="text-sm text-gray-400 mb-3">Generate a ready-to-edit email using a player's current game statistics. This runs locally in your tracker; it does not send email or call an external AI service.</p>
@@ -373,7 +375,7 @@ justify-content: center;
       <label class="text-sm">Player<select id="emailPlayer" onchange="generatePlayerEmail()" class="mt-1 w-full bg-gray-700 p-2 rounded text-white"></select></label>
       <label class="text-sm">Recipient / coach name<input id="emailRecipient" placeholder="Coach" oninput="generatePlayerEmail()" class="mt-1 w-full bg-gray-700 p-2 rounded text-white"></label>
     </div>
-    <label class="text-sm block mb-2">Email subject<input id="emailSubject" class="mt-1 w-full bg-gray-700 p-2 rounded text-white"></label>
+    <div class="mb-3 bg-gray-900 rounded p-3"><h3 class="font-bold mb-2">Player Shooting Chart</h3><div id="emailShotCourt" class="court-bg relative w-full max-w-md h-56 rounded overflow-hidden"><div class="court-line w-24 h-24 border-white" style="top:0;left:50%;transform:translateX(-50%)"></div><div class="court-line w-24 h-40 rounded-b-full border-white" style="top:0;left:50%;transform:translateX(-50%);border-top:none"></div><div id="emailShotMarkers"></div></div><p id="emailShotSummary" class="text-xs text-gray-400 mt-2"></p></div><label class="text-sm block mb-2">Email subject<input id="emailSubject" class="mt-1 w-full bg-gray-700 p-2 rounded text-white"></label>
     <label class="text-sm block">Email draft<textarea id="emailDraft" rows="14" class="mt-1 w-full bg-gray-700 p-3 rounded text-white"></textarea></label>
     <div class="flex flex-wrap gap-2 mt-3">
       <button onclick="generatePlayerEmail()" class="bg-indigo-600 hover:bg-indigo-500 px-4 py-2 rounded font-bold">Generate Email</button>
@@ -464,6 +466,8 @@ renderTeamList();
 renderGameHistory();
 renderTeamTotals();
 renderShotChart();
+updateScoreboard();
+const emailPlayerNow=players.find(p=>p.id===Number(document.getElementById('emailPlayer')?.value))||players[0];if(emailPlayerNow)renderEmailShotChart(emailPlayerNow);
 if (!document.getElementById('statsPage')?.classList.contains('hidden')) renderFullStats();
 if (!document.getElementById('emailPage')?.classList.contains('hidden')) { populateEmailPlayers(); generatePlayerEmail(); }
 saveCurrentSession();
@@ -515,7 +519,7 @@ function logPlayerIn() {
   if (!p || seconds===null) { alert('Enter a valid game clock from 08:00 to 00:00.'); return; }
   if (p.activeStint) { alert('This player is already on the court. Log their check-out first.'); return; }
   pushUndo('minutes');
-  p.activeStint={quarter:q,inSeconds:seconds,inClock:clock,lastClockSeconds:seconds};
+  p.activeStint={quarter:q,inSeconds:seconds,inClock:clock,lastClockSeconds:seconds,scoreDiffAtEntry:(Number(teamStats.teamScore)||0)-(Number(teamStats.opponentScore)||0)};
   render();
 }
 function logPlayerOut() {
@@ -524,7 +528,7 @@ function logPlayerOut() {
   if (seconds===null || p.activeStint.quarter!==q || seconds>p.activeStint.inSeconds) { alert('Use a valid clock time in the same quarter, at or after the check-in time.'); return; }
   pushUndo('minutes');
   if (!Array.isArray(p.stints)) p.stints=[];
-  p.stints.push({...p.activeStint,outSeconds:seconds,outClock:clock});
+  const pm=(Number(teamStats.teamScore)||0)-(Number(teamStats.opponentScore)||0)-(Number(p.activeStint.scoreDiffAtEntry)||0);p.plusMinus=(Number(p.plusMinus)||0)+pm;p.stints.push({...p.activeStint,outSeconds:seconds,outClock:clock,plusMinus:pm});
   p.activeStint=null;
   render();
 }
@@ -675,7 +679,7 @@ function populateEmailPlayers() {
 }
 function generatePlayerEmail() {
   const select=document.getElementById('emailPlayer'); if(!select)return;
-  const p=players.find(x=>x.id===Number(select.value))||players[0]; if(!p)return;
+  const p=players.find(x=>x.id===Number(select.value))||players[0]; if(!p)return; renderEmailShotChart(p);
   const recipient=(document.getElementById('emailRecipient').value||'Coach').trim();
   const pct=(m,a)=>a?(100*m/a).toFixed(1)+'%':'N/A';
   const reb=(Number(p.oreb)||0)+(Number(p.dreb)||0), t=playerTimeStats(p);
@@ -766,11 +770,11 @@ render();
 }
 }
 
-function addStat(stat) {
+function addStat(stat, amount=1) {
 const p = players.find(x => x.id === selectedPlayerId);
 if (p) {
 pushUndo('boxScore');
-p[stat]++;
+p[stat]=(Number(p[stat])||0)+amount; if(stat==='pointsAllowed')teamStats.pointsAllowed=(Number(teamStats.pointsAllowed)||0)+amount;
 render();
 }
 }
@@ -785,6 +789,7 @@ const make = confirm("Did they MAKE the shot?\n\nPress OK for MADE shot, Cancel 
 const isFadeaway = document.getElementById('fadeawayCheck').checked;
 const isContested = document.getElementById('contestedCheck').checked;
 const is3 = y > 50 || x < 20 || x > 80;
+const inPaint = !is3 && x>=34 && x<=66 && y<=55;
 
 const p = players.find(x => x.id === selectedPlayerId);
 if (p) {
@@ -797,14 +802,15 @@ if (is3) {
 p.tpm++;
 p.pts += 3;
 } else {
-p.pts += 2;
+p.pts += 2; if(inPaint)p.paintPoints=(Number(p.paintPoints)||0)+2;
 }
 }
-p.shots.push({ x, y, make, is3, isFadeaway, isContested });
+p.shots.push({ x, y, make, is3, inPaint, shotType:inPaint?'Paint':'Field', isFadeaway, isContested });
 render();
 }
 }
 
+function logLayup(side){const p=players.find(x=>x.id===selectedPlayerId);if(!p)return;const made=confirm('Did they make the '+side+'-side layup? OK = made, Cancel = missed.');pushUndo('shooting');p.fga=(p.fga||0)+1;if(made){p.fgm=(p.fgm||0)+1;p.pts=(p.pts||0)+2;p.paintPoints=(p.paintPoints||0)+2;}p.shots=p.shots||[];p.shots.push({x:side==='left'?42:58,y:8,make:made,is3:false,inPaint:true,shotType:'Layup',side});render();}
 function renderShots() {
 const container = document.getElementById('shotMarkers');
 const activePlayer = players.find(x => x.id === selectedPlayerId);
@@ -817,8 +823,20 @@ ${s.isFadeaway ? 'F' : (s.make ? 'O' : 'X')}
 `).join('');
 }
 
+function updateScoreboard(){const map={teamScore:'teamScore',opponentScore:'opponentScore',teamPossessions:'possessions',opponentPossessions:'opponentPossessions',teamPointsAllowed:'pointsAllowed'};Object.entries(map).forEach(([id,key])=>{const el=document.getElementById(id);if(el)teamStats[key]=Math.max(0,Number(el.value)||0);});const margin=(teamStats.teamScore||0)-(teamStats.opponentScore||0);const out=document.getElementById('scoreboardSummary');if(out)out.textContent='Score '+teamStats.teamScore+'–'+teamStats.opponentScore+' | Margin '+margin+' | Possessions '+teamStats.possessions+'–'+teamStats.opponentPossessions+' | Points allowed '+teamStats.pointsAllowed;saveCurrentSession();}
+function createSeason(){const name=(document.getElementById('seasonName').value||'').trim();if(!name){alert('Enter a season name.');return;}const season={id:Date.now().toString(),name,roster:players.map(p=>({id:p.id,num:p.num,name:p.name})),games:[]};seasons.unshift(season);currentSeasonId=season.id;saveSeasons();renderSeasons();document.getElementById('seasonStatus').textContent='Season created with this roster.';}
+function saveSeasons(){localStorage.setItem('basketballSeasons',JSON.stringify(seasons));localStorage.setItem('basketballCurrentSeasonId',currentSeasonId);savePersistentBackup();}
+function selectSeason(id){currentSeasonId=id;saveSeasons();renderSeasons();}
+function saveGameToSeason(){const season=seasons.find(x=>x.id===currentSeasonId);if(!season){alert('Create or select a season first.');return;}season.games.unshift(snapshotCurrentGame());saveSeasons();renderSeasons();document.getElementById('seasonStatus').textContent='Current game saved to '+season.name+'.';}
+function loadSeasonRoster(){const season=seasons.find(x=>x.id===currentSeasonId);if(!season)return;if(!confirm('Load this season roster? Current game stats will be reset.'))return;players=season.roster.map((p,i)=>({id:p.id??i+1,num:p.num,name:p.name,min:'00:00',quarterMinutes:[0,0,0,0],stints:[],activeStint:null,ftm:0,fta:0,pts:0,fgm:0,fga:0,tpm:0,tpa:0,ast:0,to:0,rebAtt:0,oreb:0,dreb:0,stl:0,blk:0,def:0,pf:0,foulsDrawn:0,paintPoints:0,looseBallsRecovered:0,pointsAllowed:0,plusMinus:0,shots:[]}));passes=[];teamStats={secondChancePoints:0,fastBreakPoints:0,looseBallRecoveries:0,paintPoints:0,looseBallsLost:0,teamScore:0,opponentScore:0,possessions:0,opponentPossessions:0,pointsAllowed:0};render();}
+function renderSeasons(){const sel=document.getElementById('seasonSelect');if(!sel)return;sel.innerHTML='<option value="">Choose season</option>'+seasons.map(x=>'<option value="'+escapeHTML(x.id)+'">'+escapeHTML(x.name)+'</option>').join('');if(seasons.some(x=>x.id===currentSeasonId))sel.value=currentSeasonId;const season=seasons.find(x=>x.id===currentSeasonId),out=document.getElementById('seasonSummary');if(!season){out.innerHTML='<p class="text-gray-400">Create a season to begin tracking.</p>';return;}const games=season.games||[],keys=['pts','ast','to','stl','blk','oreb','dreb'];const sums=Object.fromEntries(keys.map(k=>[k,games.reduce((a,g)=>a+(g.players||[]).reduce((b,p)=>b+(Number(p[k])||0),0),0)]));const n=games.length||1;out.innerHTML='<h3 class="font-bold">'+escapeHTML(season.name)+' — '+games.length+' games</h3><p class="text-sm text-gray-300 my-2">Per-game averages: PTS '+(sums.pts/n).toFixed(1)+' | AST '+(sums.ast/n).toFixed(1)+' | TO '+(sums.to/n).toFixed(1)+' | STL '+(sums.stl/n).toFixed(1)+' | REB '+((sums.oreb+sums.dreb)/n).toFixed(1)+'</p>'+games.map((g,i)=>'<div class="border-t border-gray-700 p-2">'+escapeHTML(g.name)+' — '+new Date(g.savedAt).toLocaleDateString()+' <button onclick="loadSeasonGame('+i+')" class="bg-blue-700 px-2 py-1 rounded ml-2">Load</button></div>').join('');}
+function loadSeasonGame(i){const season=seasons.find(x=>x.id===currentSeasonId),g=season?.games?.[i];if(!g||!confirm('Load this saved season game?'))return;players=JSON.parse(JSON.stringify(g.players||[]));passes=JSON.parse(JSON.stringify(g.passes||[]));teamStats={...teamStats,...(g.teamStats||{})};render();showPage('gamePage');}
+function importGameFile(event){const file=event.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const d=JSON.parse(reader.result);if(!confirm('Import this game or backup? Current session data will be replaced.'))return;const g=d.currentSession||d;if(!Array.isArray(g.players))throw Error('Unsupported JSON backup format.');players=g.players;passes=g.passes||[];teamStats={...teamStats,...(g.teamStats||{})};if(Array.isArray(d.gameHistory))gameHistory=d.gameHistory;if(d.savedTeams)savedTeams=d.savedTeams;if(Array.isArray(d.seasons))seasons=d.seasons;currentSeasonId=d.currentSeasonId||currentSeasonId;localStorage.setItem('basketballGameHistory',JSON.stringify(gameHistory));localStorage.setItem('basketballSavedTeams',JSON.stringify(savedTeams));saveSeasons();render();renderSeasons();alert('Import complete.');}catch(e){alert('Import failed: '+e.message);}finally{event.target.value='';}};reader.readAsText(file);}
+function renderEmailShotChart(p){const box=document.getElementById('emailShotMarkers');if(!box||!p)return;box.innerHTML=(p.shots||[]).map(s=>'<div class="shot-marker '+(s.make?'bg-green-500 text-black':'bg-red-600 text-white')+'" style="left:'+s.x+'%;top:'+s.y+'%">'+(s.make?'●':'×')+'</div>').join('');const made=(p.shots||[]).filter(s=>s.make).length;document.getElementById('emailShotSummary').textContent=made+'/'+(p.shots||[]).length+' made shots';}
+function generateTeamEmail(){const total=k=>players.reduce((a,p)=>a+(Number(p[k])||0),0);document.getElementById('teamEmailSummary').value='TEAM GAME SUMMARY\nScore: '+teamStats.teamScore+'–'+teamStats.opponentScore+'\nPTS '+total('pts')+' | REB '+(total('oreb')+total('dreb'))+' | AST '+total('ast')+' | TO '+total('to')+'\nSTL '+total('stl')+' | BLK '+total('blk')+' | FG '+total('fgm')+'/'+total('fga')+'\nPaint points '+total('paintPoints')+' | Second chance '+teamStats.secondChancePoints+' | Fast break '+teamStats.fastBreakPoints+'\nPossessions '+teamStats.possessions+'–'+teamStats.opponentPossessions+' | Points allowed '+teamStats.pointsAllowed;}
+async function copyTeamEmail(){const el=document.getElementById('teamEmailSummary');if(!el.value)generateTeamEmail();try{await navigator.clipboard.writeText(el.value);}catch(e){el.select();document.execCommand('copy');}}
 function savePersistentBackup() {
-  try { localStorage.setItem('basketballSafetyBackup', JSON.stringify({version:1, updatedAt:new Date().toISOString(), gameStats:{players,passes,teamStats}, gameHistory, savedTeams})); }
+  try { localStorage.setItem('basketballSafetyBackup', JSON.stringify({version:2, updatedAt:new Date().toISOString(), gameStats:{players,passes,teamStats}, gameHistory, savedTeams, seasons, currentSeasonId})); }
   catch(e) { console.warn('Safety backup failed; download a backup file.', e); }
 }
 function saveCurrentSession() {
@@ -827,7 +845,7 @@ function saveCurrentSession() {
 }
 function downloadFullBackup() {
   saveCurrentSession();
-  const data={app:'Basketball Stat Tracker',backupVersion:1,createdAt:new Date().toISOString(),currentSession:{players,passes,teamStats},gameHistory,savedTeams};
+  const data={app:'Basketball Stat Tracker',backupVersion:2,createdAt:new Date().toISOString(),currentSession:{players,passes,teamStats},gameHistory,savedTeams,seasons,currentSeasonId};
   downloadText('basketball-stat-tracker-backup.json',JSON.stringify(data,null,2),'application/json');
 }
 function restoreFullBackup(event) {
@@ -838,7 +856,7 @@ function restoreFullBackup(event) {
       if(data.app!=='Basketball Stat Tracker'||!data.currentSession||!Array.isArray(data.currentSession.players))throw new Error('Invalid backup file.');
       if(!confirm('Restore this backup? Current session, game history, and rosters will be replaced.'))return;
       players=data.currentSession.players; passes=data.currentSession.passes||[]; teamStats={...teamStats,...(data.currentSession.teamStats||{})};
-      gameHistory=data.gameHistory||[]; savedTeams=data.savedTeams||{};
+      gameHistory=data.gameHistory||[]; savedTeams=data.savedTeams||{}; seasons=data.seasons||[]; currentSeasonId=data.currentSeasonId||'';
       localStorage.setItem('basketballGameStats',JSON.stringify({players,passes,teamStats}));
       localStorage.setItem('basketballGameHistory',JSON.stringify(gameHistory)); localStorage.setItem('basketballSavedTeams',JSON.stringify(savedTeams));
       selectedPlayerId=players[0] ? players[0].id : 1; savePersistentBackup(); render(); renderTeamList(); alert('Backup restored.');
@@ -987,6 +1005,8 @@ players = players.map((p,i) => ({
 }));
 
 render();
+renderSeasons();
+updateScoreboard();
 </script>
 </body>
 </html>
