@@ -946,7 +946,9 @@ function renderShotChart() {
 
 
 function newGame() {
-if (confirm('Start a new game session? Unsaved progress will be reset.')) {
+if (confirm('Start a new game session? The current game will be archived in Game History before the new one starts.')) {
+const active=players.some(p=>(Number(p.pts)||0)+(Number(p.fga)||0)+(Number(p.ast)||0)+(Number(p.to)||0)+(Number(p.oreb)||0)+(Number(p.dreb)||0)+(Number(p.fta)||0)+(Number(p.pf)||0)+(p.shots||[]).length+(p.stints||[]).length>0)||passes.length>0;
+if(active){gameHistory.unshift(snapshotCurrentGame());localStorage.setItem('basketballGameHistory',JSON.stringify(gameHistory));}
 passes = [];
 teamStats = {secondChancePoints:0,fastBreakPoints:0,looseBallRecoveries:0,paintPoints:0,looseBallsLost:0};
 undoStacks = {minutes:[], passing:[], freeThrows:[], shooting:[], boxScore:[]};
