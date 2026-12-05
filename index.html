@@ -47,7 +47,12 @@ justify-content: center;
 </button>
 </div>
 </header>
-
+<nav class="flex flex-wrap gap-2 mb-5">
+  <button onclick="showPage('gamePage')" class="page-tab bg-orange-600 px-4 py-2 rounded font-bold">Game Tracker</button>
+  <button onclick="showPage('statsPage')" class="page-tab bg-gray-700 px-4 py-2 rounded font-bold">Stats Dashboard</button>
+  <button onclick="showPage('emailPage')" class="page-tab bg-gray-700 px-4 py-2 rounded font-bold">Player Emails</button>
+</nav>
+<div id="gamePage">
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 <!-- Player Selection & Quick Stat Logger -->
 <div class="bg-gray-800 p-4 rounded-lg shadow">
@@ -73,7 +78,7 @@ justify-content: center;
 <!-- Interactive Half-Court Shot Board -->
 <div class="bg-gray-800 p-4 rounded-lg shadow lg:col-span-2">
 <div class="flex justify-between items-center mb-3 border-b border-gray-700 pb-2">
-<h2 class="text-lg font-bold">Interactive Shot Board</h2>
+<h2 class="text-lg font-bold">Interactive Shot Board</h2><button onclick="undoSection('shooting')" class="bg-gray-600 hover:bg-gray-500 px-3 py-1 rounded text-sm">Undo Shot</button>
 <div class="flex items-center space-x-4">
 <label class="flex items-center space-x-1.5 cursor-pointer">
 <input type="checkbox" id="fadeawayCheck" class="w-4 h-4 rounded bg-gray-700 accent-orange-500">
@@ -102,27 +107,32 @@ justify-content: center;
 </div>
 
 
-<!-- Game minutes by quarter -->
+<!-- Exact playing-time log -->
 <div class="mt-6 bg-gray-800 p-4 rounded-lg shadow">
   <div class="flex flex-wrap justify-between items-center gap-2 mb-3 border-b border-gray-700 pb-2">
-    <h2 class="text-lg font-bold">Game Minutes — 4 × 8-Minute Quarters</h2>
-    <span class="text-xs text-gray-400">Enter how many minutes each player played in each quarter (0–8).</span>
+    <h2 class="text-lg font-bold">Playing Time — Exact In / Out Times</h2>
+    <button onclick="undoSection('minutes')" class="bg-gray-600 hover:bg-gray-500 px-3 py-1 rounded text-sm">Undo Time Entry</button>
   </div>
-  <div class="overflow-x-auto">
-    <table class="w-full text-sm text-left border-collapse">
-      <thead class="bg-gray-700 text-gray-300"><tr>
-        <th class="p-2 border border-gray-600">Player</th>
-        <th class="p-2 border border-gray-600">Q1</th><th class="p-2 border border-gray-600">Q2</th>
-        <th class="p-2 border border-gray-600">Q3</th><th class="p-2 border border-gray-600">Q4</th>
-        <th class="p-2 border border-gray-600">Total</th>
-      </tr></thead><tbody id="minutesBody"></tbody>
-    </table>
+  <p class="text-xs text-gray-400 mb-3">Choose the quarter and game-clock time (counting down from 08:00). Log when a player checks in and checks out. Total minutes are calculated from each completed stint.</p>
+  <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end mb-3">
+    <label class="text-sm">Quarter<select id="timeQuarter" class="mt-1 w-full bg-gray-700 p-2 rounded text-white"><option value="1">Q1</option><option value="2">Q2</option><option value="3">Q3</option><option value="4">Q4</option></select></label>
+    <label class="text-sm">Game clock<input id="timeClock" value="08:00" placeholder="MM:SS" class="mt-1 w-full bg-gray-700 p-2 rounded text-white"></label>
+    <button onclick="logPlayerIn()" class="bg-green-600 hover:bg-green-500 p-2 rounded font-bold">Player Checks In</button>
+    <button onclick="logPlayerOut()" class="bg-red-600 hover:bg-red-500 p-2 rounded font-bold">Player Checks Out</button>
   </div>
+  <div class="overflow-x-auto"><table class="w-full text-sm text-left border-collapse">
+    <thead class="bg-gray-700 text-gray-300"><tr><th class="p-2 border border-gray-600">Player</th><th class="p-2 border border-gray-600">Q1</th><th class="p-2 border border-gray-600">Q2</th><th class="p-2 border border-gray-600">Q3</th><th class="p-2 border border-gray-600">Q4</th><th class="p-2 border border-gray-600">Total</th><th class="p-2 border border-gray-600">Status</th></tr></thead>
+    <tbody id="minutesBody"></tbody>
+  </table></div>
+  <div class="mt-3 overflow-x-auto"><table class="w-full text-sm text-left border-collapse">
+    <thead class="bg-gray-700 text-gray-300"><tr><th class="p-2 border border-gray-600">Player</th><th class="p-2 border border-gray-600">Quarter</th><th class="p-2 border border-gray-600">Checked In</th><th class="p-2 border border-gray-600">Checked Out</th><th class="p-2 border border-gray-600">Time Played</th></tr></thead>
+    <tbody id="stintsBody"></tbody>
+  </table></div>
 </div>
 
 <!-- Passing tracker -->
 <div class="mt-6 bg-gray-800 p-4 rounded-lg shadow">
-  <h2 class="text-lg font-bold mb-3 border-b border-gray-700 pb-2">Pass Tracker</h2>
+  <div class="flex flex-wrap justify-between items-center gap-2 mb-3 border-b border-gray-700 pb-2"><h2 class="text-lg font-bold">Pass Tracker</h2><button onclick="undoSection('passing')" class="bg-gray-600 hover:bg-gray-500 px-3 py-1 rounded text-sm">Undo Pass</button></div>
   <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
     <label class="text-sm">Who passed?
       <select id="passerSelect" class="mt-1 w-full bg-gray-700 p-2 rounded text-white"></select>
@@ -130,18 +140,26 @@ justify-content: center;
     <label class="text-sm">Who received it?
       <select id="receiverSelect" class="mt-1 w-full bg-gray-700 p-2 rounded text-white"></select>
     </label>
-    <label class="text-sm">Where was the pass?
+    <label class="text-sm">Passer's location
       <select id="passLocation" class="mt-1 w-full bg-gray-700 p-2 rounded text-white">
-        <option value="Behind 3-point line">Behind 3-point line</option>
-        <option value="In between">In between</option>
-        <option value="Paint">Paint</option>
+        <option>Behind 3-point line</option><option>In between</option><option>Paint</option>
+      </select>
+    </label>
+    <label class="text-sm">Receiver / shooter's location
+      <select id="receiverLocation" class="mt-1 w-full bg-gray-700 p-2 rounded text-white">
+        <option>Behind 3-point line</option><option>In between</option><option>Paint</option>
+      </select>
+    </label>
+    <label class="text-sm">Pass result
+      <select id="passOutcome" class="mt-1 w-full bg-gray-700 p-2 rounded text-white">
+        <option value="Completed">Completed</option><option value="Intercepted">Intercepted</option>
       </select>
     </label>
     <button onclick="logPass()" class="bg-indigo-600 hover:bg-indigo-500 p-2 rounded font-bold">Log Pass</button>
   </div>
   <div class="overflow-x-auto mt-4">
     <table class="w-full text-sm text-left border-collapse">
-      <thead class="bg-gray-700 text-gray-300"><tr><th class="p-2 border border-gray-600">Passer</th><th class="p-2 border border-gray-600">Receiver</th><th class="p-2 border border-gray-600">Location</th><th class="p-2 border border-gray-600">Count</th></tr></thead>
+      <thead class="bg-gray-700 text-gray-300"><tr><th class="p-2 border border-gray-600">Passer</th><th class="p-2 border border-gray-600">Receiver</th><th class="p-2 border border-gray-600">Passer Location</th><th class="p-2 border border-gray-600">Receiver Location</th><th class="p-2 border border-gray-600">Result</th><th class="p-2 border border-gray-600">Count</th></tr></thead>
       <tbody id="passesBody"></tbody>
     </table>
   </div>
@@ -150,7 +168,7 @@ justify-content: center;
 
 <!-- Free throw tracker -->
 <div class="mt-6 bg-gray-800 p-4 rounded-lg shadow">
-  <h2 class="text-lg font-bold mb-3 border-b border-gray-700 pb-2">Free Throws</h2>
+  <div class="flex flex-wrap justify-between items-center gap-2 mb-3 border-b border-gray-700 pb-2"><h2 class="text-lg font-bold">Free Throws</h2><button onclick="undoSection('freeThrows')" class="bg-gray-600 hover:bg-gray-500 px-3 py-1 rounded text-sm">Undo Free Throw</button></div>
   <p class="text-xs text-gray-400 mb-3">Use the active player selector above, then log a make or attempt.</p>
   <div class="flex flex-wrap gap-2">
     <button onclick="logFreeThrow(true)" class="bg-green-600 hover:bg-green-500 px-4 py-2 rounded font-bold">+ Made Free Throw</button>
@@ -261,7 +279,7 @@ justify-content: center;
 <!-- Fully Editable Box Score Table -->
 <div class="mt-6 bg-gray-800 p-4 rounded-lg shadow overflow-x-auto">
 <div class="flex justify-between items-center mb-3 border-b border-gray-700 pb-2">
-<h2 class="text-lg font-bold">Editable Box Score & Team Metrics</h2>
+<h2 class="text-lg font-bold">Editable Box Score & Team Metrics</h2><button onclick="undoSection('boxScore')" class="bg-gray-600 hover:bg-gray-500 px-3 py-1 rounded text-sm">Undo Box Score Change</button>
 <span class="text-xs text-gray-400">Change any number directly inside the table cells below:</span>
 </div>
 <table class="w-full text-sm text-left border-collapse">
@@ -291,6 +309,38 @@ justify-content: center;
 </tbody>
 </table>
 </div>
+
+</div>
+<div id="statsPage" class="hidden space-y-6">
+  <div class="bg-gray-800 p-4 rounded-lg shadow">
+    <h2 class="text-xl font-bold mb-2">Full Stats Dashboard</h2>
+    <p class="text-sm text-gray-400 mb-3">Current game player-by-player stats, advanced percentages, playing time, and team totals.</p>
+    <div class="overflow-x-auto"><table class="w-full text-sm text-left border-collapse">
+      <thead class="bg-gray-700 text-gray-300"><tr><th class="p-2 border border-gray-600">Player</th><th class="p-2 border border-gray-600">MIN</th><th class="p-2 border border-gray-600">PTS</th><th class="p-2 border border-gray-600">FG</th><th class="p-2 border border-gray-600">FG%</th><th class="p-2 border border-gray-600">3PT</th><th class="p-2 border border-gray-600">3P%</th><th class="p-2 border border-gray-600">FT</th><th class="p-2 border border-gray-600">FT%</th><th class="p-2 border border-gray-600">REB</th><th class="p-2 border border-gray-600">AST</th><th class="p-2 border border-gray-600">TO</th><th class="p-2 border border-gray-600">STL</th><th class="p-2 border border-gray-600">BLK</th><th class="p-2 border border-gray-600">EFF</th></tr></thead>
+      <tbody id="fullStatsBody"></tbody>
+    </table></div>
+  </div>
+  <div class="bg-gray-800 p-4 rounded-lg shadow"><h3 class="font-bold mb-2">Passing Breakdown</h3><div id="fullPassStats" class="text-sm text-gray-300"></div></div>
+  <div class="bg-gray-800 p-4 rounded-lg shadow"><h3 class="font-bold mb-2">Shooting Breakdown</h3><div id="fullShootingStats" class="text-sm text-gray-300"></div></div>
+</div>
+<div id="emailPage" class="hidden space-y-6">
+  <div class="bg-gray-800 p-4 rounded-lg shadow">
+    <h2 class="text-xl font-bold mb-2">Player Performance Email</h2>
+    <p class="text-sm text-gray-400 mb-3">Generate a ready-to-edit email using a player's current game statistics. This runs locally in your tracker; it does not send email or call an external AI service.</p>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+      <label class="text-sm">Player<select id="emailPlayer" onchange="generatePlayerEmail()" class="mt-1 w-full bg-gray-700 p-2 rounded text-white"></select></label>
+      <label class="text-sm">Recipient / coach name<input id="emailRecipient" placeholder="Coach" oninput="generatePlayerEmail()" class="mt-1 w-full bg-gray-700 p-2 rounded text-white"></label>
+    </div>
+    <label class="text-sm block mb-2">Email subject<input id="emailSubject" class="mt-1 w-full bg-gray-700 p-2 rounded text-white"></label>
+    <label class="text-sm block">Email draft<textarea id="emailDraft" rows="14" class="mt-1 w-full bg-gray-700 p-3 rounded text-white"></textarea></label>
+    <div class="flex flex-wrap gap-2 mt-3">
+      <button onclick="generatePlayerEmail()" class="bg-indigo-600 hover:bg-indigo-500 px-4 py-2 rounded font-bold">Generate Email</button>
+      <button onclick="copyPlayerEmail()" class="bg-green-600 hover:bg-green-500 px-4 py-2 rounded font-bold">Copy Email</button>
+    </div>
+    <p id="emailStatus" class="text-xs text-gray-400 mt-2"></p>
+  </div>
+</div>
+
 </div>
 
 <script>
@@ -299,16 +349,29 @@ id: i + 1,
 num: i + 1,
 name: `Player ${i + 1}`,
 min: '00:00',
-quarterMinutes: [0, 0, 0, 0], ftm: 0, fta: 0,
+quarterMinutes: [0, 0, 0, 0], stints: [], activeStint: null, ftm: 0, fta: 0,
 pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0,
 ast: 0, to: 0, rebAtt: 0, oreb: 0, dreb: 0,
 stl: 0, blk: 0, def: 0, pf: 0, shots: []
 }));
 let selectedPlayerId = 1;
 let passes = [];
+let undoStacks = {minutes:[], passing:[], freeThrows:[], shooting:[], boxScore:[]};
 let gameHistory = JSON.parse(localStorage.getItem('basketballGameHistory') || '[]');
 let savedTeams = JSON.parse(localStorage.getItem('basketballSavedTeams') || '{}');
 
+function pushUndo(category) {
+  const stack=undoStacks[category]; if(!stack) return;
+  stack.push({players:JSON.parse(JSON.stringify(players)),passes:JSON.parse(JSON.stringify(passes))});
+  if(stack.length>30) stack.shift();
+}
+function undoSection(category) {
+  const stack=undoStacks[category];
+  if(!stack || !stack.length){alert('Nothing to undo in this section yet.');return;}
+  const previous=stack.pop(); players=previous.players; passes=previous.passes;
+  selectedPlayerId=players.some(p=>p.id===selectedPlayerId)?selectedPlayerId:(players[0]?.id||1);
+  render();
+}
 function render() {
 const select = document.getElementById('playerSelect');
 select.innerHTML = players.map(p => `
@@ -355,59 +418,97 @@ renderTeamList();
 renderGameHistory();
 renderTeamTotals();
 renderShotChart();
+if (!document.getElementById('statsPage')?.classList.contains('hidden')) renderFullStats();
+if (!document.getElementById('emailPage')?.classList.contains('hidden')) { populateEmailPlayers(); generatePlayerEmail(); }
 }
 
 
+function parseGameClock(value) {
+  const m = String(value || '').trim().match(/^(\\d{1,2}):([0-5]\\d)$/);
+  if (!m) return null;
+  const seconds = Number(m[1])*60 + Number(m[2]);
+  return seconds <= 480 ? seconds : null;
+}
+function formatDuration(seconds) {
+  const mins = Math.floor(seconds/60), secs = seconds%60;
+  return mins + ':' + String(secs).padStart(2,'0');
+}
+function playerTimeStats(p) {
+  const quarters = [0,0,0,0];
+  let total = 0;
+  (p.stints || []).forEach(s => {
+    const duration = Math.max(0, s.inSeconds - s.outSeconds);
+    quarters[s.quarter-1] += duration; total += duration;
+  });
+  if (p.activeStint) {
+    const elapsed = Math.max(0, p.activeStint.inSeconds - (p.activeStint.lastClockSeconds ?? p.activeStint.inSeconds));
+    quarters[p.activeStint.quarter-1] += elapsed; total += elapsed;
+  }
+  return {quarters,total};
+}
 function renderMinutes() {
   const body = document.getElementById('minutesBody');
   if (!body) return;
   body.innerHTML = players.map(p => {
-    if (!Array.isArray(p.quarterMinutes)) p.quarterMinutes = [0,0,0,0];
-    const total = p.quarterMinutes.reduce((a,b) => a + (Number(b)||0), 0);
-    p.min = total.toFixed(1).replace(/\.0$/, '') + ' min';
-    return `<tr>
-      <td class="p-2 border border-gray-700">#${p.num} ${p.name}</td>
-      ${[0,1,2,3].map(q => `<td class="p-1 border border-gray-700"><input type="number" min="0" max="8" step="0.5" value="${p.quarterMinutes[q] || 0}" onchange="updateQuarterMinutes(${p.id},${q},this.value)" class="bg-gray-700 p-1 rounded w-16 text-center text-white"></td>`).join('')}
-      <td class="p-2 border border-gray-700 font-bold text-orange-400">${total} min</td>
-    </tr>`;
+    const t = playerTimeStats(p);
+    p.min = (t.total/60).toFixed(1).replace(/\\.0$/,'') + ' min';
+    return `<tr><td class="p-2 border border-gray-700">#${p.num} ${escapeHTML(p.name)}</td>
+      ${t.quarters.map(x=>'<td class="p-2 border border-gray-700">'+formatDuration(x)+'</td>').join('')}
+      <td class="p-2 border border-gray-700 font-bold text-orange-400">${formatDuration(t.total)}</td>
+      <td class="p-2 border border-gray-700">${p.activeStint?'On court':'Bench'}</td></tr>`;
   }).join('');
+  const stints = document.getElementById('stintsBody');
+  if (stints) {
+    const rows = players.flatMap(p=>(p.stints||[]).map(s=>({p,s})));
+    stints.innerHTML = rows.map(({p,s})=>`<tr><td class="p-2 border border-gray-700">#${p.num} ${escapeHTML(p.name)}</td><td class="p-2 border border-gray-700">Q${s.quarter}</td><td class="p-2 border border-gray-700">${s.inClock}</td><td class="p-2 border border-gray-700">${s.outClock}</td><td class="p-2 border border-gray-700">${formatDuration(s.inSeconds-s.outSeconds)}</td></tr>`).join('') || '<tr><td colspan="5" class="p-2 text-gray-400">No completed shifts logged yet.</td></tr>';
+  }
 }
-function updateQuarterMinutes(id, quarter, value) {
-  const p = players.find(x => x.id === id);
-  const n = Number(value);
-  if (!p || !Number.isFinite(n) || n < 0 || n > 8) { alert('Enter a value from 0 to 8 minutes.'); render(); return; }
-  if (!Array.isArray(p.quarterMinutes)) p.quarterMinutes = [0,0,0,0];
-  p.quarterMinutes[quarter] = n;
+function logPlayerIn() {
+  const p = players.find(x=>x.id===selectedPlayerId), q=Number(document.getElementById('timeQuarter').value), clock=document.getElementById('timeClock').value, seconds=parseGameClock(clock);
+  if (!p || seconds===null) { alert('Enter a valid game clock from 08:00 to 00:00.'); return; }
+  if (p.activeStint) { alert('This player is already on the court. Log their check-out first.'); return; }
+  pushUndo('minutes');
+  p.activeStint={quarter:q,inSeconds:seconds,inClock:clock,lastClockSeconds:seconds};
+  render();
+}
+function logPlayerOut() {
+  const p=players.find(x=>x.id===selectedPlayerId), q=Number(document.getElementById('timeQuarter').value), clock=document.getElementById('timeClock').value, seconds=parseGameClock(clock);
+  if (!p || !p.activeStint) { alert('This player is not currently marked as on the court.'); return; }
+  if (seconds===null || p.activeStint.quarter!==q || seconds>p.activeStint.inSeconds) { alert('Use a valid clock time in the same quarter, at or after the check-in time.'); return; }
+  pushUndo('minutes');
+  if (!Array.isArray(p.stints)) p.stints=[];
+  p.stints.push({...p.activeStint,outSeconds:seconds,outClock:clock});
+  p.activeStint=null;
   render();
 }
 function renderPasses() {
-  const passer = document.getElementById('passerSelect');
-  const receiver = document.getElementById('receiverSelect');
+  const passer=document.getElementById('passerSelect'), receiver=document.getElementById('receiverSelect');
   if (!passer || !receiver) return;
-  const opts = players.map(p => `<option value="${p.id}">#${p.num} ${p.name}</option>`).join('');
-  const oldPasser = passer.value, oldReceiver = receiver.value;
-  passer.innerHTML = opts; receiver.innerHTML = opts;
-  if (players.some(p => String(p.id) === oldPasser)) passer.value = oldPasser;
-  if (players.some(p => String(p.id) === oldReceiver)) receiver.value = oldReceiver;
-  const body = document.getElementById('passesBody');
-  const grouped = {};
-  passes.forEach(x => {
-    const key = [x.from,x.to,x.location].join('|');
-    grouped[key] = (grouped[key] || 0) + 1;
+  const opts=players.map(p=>`<option value="${p.id}">#${p.num} ${escapeHTML(p.name)}</option>`).join('');
+  const oldPasser=passer.value, oldReceiver=receiver.value;
+  passer.innerHTML=opts; receiver.innerHTML=opts;
+  if(players.some(p=>String(p.id)===oldPasser)) passer.value=oldPasser;
+  if(players.some(p=>String(p.id)===oldReceiver)) receiver.value=oldReceiver;
+  const body=document.getElementById('passesBody');
+  const grouped={};
+  passes.forEach(x=>{
+    const key=[x.from,x.to,x.fromLocation||x.location||'',x.toLocation||'',x.outcome||'Completed'].join('|');
+    grouped[key]=(grouped[key]||0)+1;
   });
-  body.innerHTML = Object.entries(grouped).map(([key,count]) => {
-    const [from,to,location] = key.split('|');
-    const a = players.find(p => p.id === Number(from)), b = players.find(p => p.id === Number(to));
-    return `<tr><td class="p-2 border border-gray-700">${a ? '#'+a.num+' '+a.name : 'Unknown'}</td><td class="p-2 border border-gray-700">${b ? '#'+b.num+' '+b.name : 'Unknown'}</td><td class="p-2 border border-gray-700">${location}</td><td class="p-2 border border-gray-700 font-bold">${count}</td></tr>`;
-  }).join('') || '<tr><td colspan="4" class="p-2 text-gray-400">No passes logged yet.</td></tr>';
-  document.getElementById('passSummary').textContent = 'Total passes logged: ' + passes.length;
+  body.innerHTML=Object.entries(grouped).map(([key,count])=>{
+    const [from,to,fromLocation,toLocation,outcome]=key.split('|');
+    const a=players.find(p=>p.id===Number(from)), b=players.find(p=>p.id===Number(to));
+    return `<tr><td class="p-2 border border-gray-700">${a?'#'+a.num+' '+escapeHTML(a.name):'Unknown'}</td><td class="p-2 border border-gray-700">${b?'#'+b.num+' '+escapeHTML(b.name):'Unknown'}</td><td class="p-2 border border-gray-700">${fromLocation}</td><td class="p-2 border border-gray-700">${toLocation}</td><td class="p-2 border border-gray-700">${outcome}</td><td class="p-2 border border-gray-700 font-bold">${count}</td></tr>`;
+  }).join('') || '<tr><td colspan="6" class="p-2 text-gray-400">No passes logged yet.</td></tr>';
+  document.getElementById('passSummary').textContent='Total passes: '+passes.length+' | Completed: '+passes.filter(x=>(x.outcome||'Completed')==='Completed').length+' | Intercepted: '+passes.filter(x=>x.outcome==='Intercepted').length;
 }
 function logPass() {
-  const from = Number(document.getElementById('passerSelect').value);
-  const to = Number(document.getElementById('receiverSelect').value);
-  const location = document.getElementById('passLocation').value;
-  if (!from || !to || from === to) { alert('Choose two different players for a pass.'); return; }
-  passes.push({from,to,location});
+  const from=Number(document.getElementById('passerSelect').value), to=Number(document.getElementById('receiverSelect').value);
+  const fromLocation=document.getElementById('passLocation').value, toLocation=document.getElementById('receiverLocation').value;
+  const outcome=document.getElementById('passOutcome').value;
+  if(!from || !to || from===to){alert('Choose two different players.');return;}
+  pushUndo('passing');
+  passes.push({from,to,fromLocation,toLocation,outcome});
   renderPasses();
 }
 function renderFreeThrows() {
@@ -421,6 +522,7 @@ function renderFreeThrows() {
 function logFreeThrow(made) {
   const p = players.find(x => x.id === selectedPlayerId);
   if (!p) return;
+  pushUndo('freeThrows');
   p.fta = (p.fta || 0) + 1;
   if (made) { p.ftm = (p.ftm || 0) + 1; p.pts += 1; }
   render();
@@ -458,6 +560,53 @@ function renderAdvancedStats() {
   }).join('');
 }
 
+function showPage(id) {
+  ['gamePage','statsPage','emailPage'].forEach(page=>document.getElementById(page)?.classList.toggle('hidden',page!==id));
+  document.querySelectorAll('.page-tab').forEach((b,i)=>{b.className='page-tab px-4 py-2 rounded font-bold '+((['gamePage','statsPage','emailPage'][i]===id)?'bg-orange-600':'bg-gray-700');});
+  if(id==='statsPage') renderFullStats();
+  if(id==='emailPage') { populateEmailPlayers(); generatePlayerEmail(); }
+}
+function renderFullStats() {
+  const body=document.getElementById('fullStatsBody'); if(!body)return;
+  const pct=(m,a)=>a?(100*m/a).toFixed(1)+'%':'—';
+  body.innerHTML=players.map(p=>{
+    const t=playerTimeStats(p), reb=(Number(p.oreb)||0)+(Number(p.dreb)||0);
+    const fgm=Number(p.fgm)||0,fga=Number(p.fga)||0,tpm=Number(p.tpm)||0,tpa=Number(p.tpa)||0,ftm=Number(p.ftm)||0,fta=Number(p.fta)||0;
+    const eff=(Number(p.pts)||0)+reb+(Number(p.ast)||0)+(Number(p.stl)||0)+(Number(p.blk)||0)-(fga-fgm)-(fta-ftm)-(Number(p.to)||0);
+    return `<tr><td class="p-2 border border-gray-700">#${p.num} ${escapeHTML(p.name)}</td><td class="p-2 border border-gray-700">${formatDuration(t.total)}</td><td class="p-2 border border-gray-700">${p.pts}</td><td class="p-2 border border-gray-700">${fgm}/${fga}</td><td class="p-2 border border-gray-700">${pct(fgm,fga)}</td><td class="p-2 border border-gray-700">${tpm}/${tpa}</td><td class="p-2 border border-gray-700">${pct(tpm,tpa)}</td><td class="p-2 border border-gray-700">${ftm}/${fta}</td><td class="p-2 border border-gray-700">${pct(ftm,fta)}</td><td class="p-2 border border-gray-700">${reb}</td><td class="p-2 border border-gray-700">${p.ast}</td><td class="p-2 border border-gray-700">${p.to}</td><td class="p-2 border border-gray-700">${p.stl}</td><td class="p-2 border border-gray-700">${p.blk}</td><td class="p-2 border border-gray-700">${eff}</td></tr>`;
+  }).join('');
+  const completed=passes.filter(p=>(p.outcome||'Completed')==='Completed').length, intercepted=passes.length-completed;
+  document.getElementById('fullPassStats').textContent='Passes logged: '+passes.length+' | Completed: '+completed+' | Intercepted: '+intercepted;
+  const shots=players.flatMap(p=>p.shots||[]), makes=shots.filter(s=>s.make).length, threes=shots.filter(s=>s.is3), threesMade=threes.filter(s=>s.make).length;
+  document.getElementById('fullShootingStats').textContent='Shots: '+makes+'/'+shots.length+' ('+pct(makes,shots.length)+') | 3-pointers: '+threesMade+'/'+threes.length+' ('+pct(threesMade,threes.length)+')';
+}
+function populateEmailPlayers() {
+  const select=document.getElementById('emailPlayer'); if(!select)return;
+  const old=select.value;
+  select.innerHTML=players.map(p=>`<option value="${p.id}">#${p.num} ${escapeHTML(p.name)}</option>`).join('');
+  if(players.some(p=>String(p.id)===old))select.value=old;
+}
+function generatePlayerEmail() {
+  const select=document.getElementById('emailPlayer'); if(!select)return;
+  const p=players.find(x=>x.id===Number(select.value))||players[0]; if(!p)return;
+  const recipient=(document.getElementById('emailRecipient').value||'Coach').trim();
+  const pct=(m,a)=>a?(100*m/a).toFixed(1)+'%':'N/A';
+  const reb=(Number(p.oreb)||0)+(Number(p.dreb)||0), t=playerTimeStats(p);
+  const subject='Game Performance Summary — '+p.name;
+  const body='Hi '+recipient+',\\n\\nHere is the game summary for '+p.name+'.\\n\\n' +
+    'Minutes: '+formatDuration(t.total)+'\\nPoints: '+p.pts+'\\nField goals: '+p.fgm+'/'+p.fga+' ('+pct(p.fgm,p.fga)+')\\n' +
+    'Three-pointers: '+p.tpm+'/'+p.tpa+' ('+pct(p.tpm,p.tpa)+')\\nFree throws: '+p.ftm+'/'+p.fta+' ('+pct(p.ftm,p.fta)+')\\n' +
+    'Rebounds: '+reb+' (Offensive: '+p.oreb+', Defensive: '+p.dreb+')\\nAssists: '+p.ast+'\\nTurnovers: '+p.to+'\\nSteals: '+p.stl+'\\nBlocks: '+p.blk+'\\n' +
+    'Passes recorded as passer: '+passes.filter(x=>x.from===p.id).length+'\\n\\n' +
+    'Thank you,\\nBasketball Stat Tracker';
+  document.getElementById('emailSubject').value=subject;
+  document.getElementById('emailDraft').value=body;
+}
+async function copyPlayerEmail() {
+  const text='Subject: '+document.getElementById('emailSubject').value+'\\n\\n'+document.getElementById('emailDraft').value;
+  try { await navigator.clipboard.writeText(text); document.getElementById('emailStatus').textContent='Email copied to clipboard.'; }
+  catch(e) { document.getElementById('emailDraft').select(); document.getElementById('emailStatus').textContent='Select and copy the email text manually.'; }
+}
 function renderTeamList() {
   const select = document.getElementById('savedTeams');
   if (!select) return;
@@ -479,7 +628,7 @@ function loadTeam() {
   if (!name || !savedTeams[name]) { alert('Choose a saved team first.'); return; }
   const roster = savedTeams[name];
   players = roster.map((r,i) => ({
-    id: i+1, num:r.num, name:r.name, min:'00:00', quarterMinutes:[0,0,0,0],
+    id: i+1, num:r.num, name:r.name, min:'00:00', quarterMinutes:[0,0,0,0], stints:[], activeStint:null,
     pts:0, fgm:0, fga:0, tpm:0, tpa:0, ftm:0, fta:0,
     ast:0,to:0,rebAtt:0,oreb:0,dreb:0,stl:0,blk:0,def:0,pf:0,shots:[]
   }));
@@ -506,6 +655,7 @@ render();
 function updatePlayer(id, key, val) {
 const p = players.find(x => x.id === id);
 if (p) {
+pushUndo('boxScore');
 p[key] = val;
 render();
 }
@@ -514,6 +664,7 @@ render();
 function updatePlayerStat(id, key, val) {
 const p = players.find(x => x.id === id);
 if (p) {
+pushUndo('boxScore');
 p[key] = val;
 const twoptMakes = Math.max(0, (Number(p.fgm) || 0) - (Number(p.tpm) || 0));
 p.pts = (twoptMakes * 2) + ((Number(p.tpm) || 0) * 3) + (Number(p.ftm) || 0);
@@ -524,6 +675,7 @@ render();
 function addStat(stat) {
 const p = players.find(x => x.id === selectedPlayerId);
 if (p) {
+pushUndo('boxScore');
 p[stat]++;
 render();
 }
@@ -542,6 +694,7 @@ const is3 = y > 50 || x < 20 || x > 80;
 
 const p = players.find(x => x.id === selectedPlayerId);
 if (p) {
+pushUndo('shooting');
 p.fga++;
 if (is3) p.tpa++;
 if (make) {
@@ -604,7 +757,7 @@ function escapeHTML(value) {
 function loadHistoryGame(index) {
   const g = gameHistory[index];
   if (!g || !confirm('Load this saved game? It will replace the current session. Save the current game first if you need it.')) return;
-  players = JSON.parse(JSON.stringify(g.players || []));
+  players = JSON.parse(JSON.stringify(g.players || [])).map((p,i)=>({...p,stints:p.stints||[],activeStint:p.activeStint||null}));
   passes = JSON.parse(JSON.stringify(g.passes || []));
   selectedPlayerId = players.length ? players[0].id : 1;
   render();
@@ -674,7 +827,9 @@ function renderShotChart() {
 function newGame() {
 if (confirm('Start a new game session? Unsaved progress will be reset.')) {
 passes = [];
+undoStacks = {minutes:[], passing:[], freeThrows:[], shooting:[], boxScore:[]};
 players.forEach(p => {
+p.stints=[]; p.activeStint=null;
 p.quarterMinutes = [0,0,0,0]; p.ftm = 0; p.fta = 0;
 p.min = '00:00'; p.pts = 0; p.fgm = 0; p.fga = 0; p.tpm = 0; p.tpa = 0;
 p.ast = 0; p.to = 0; p.rebAtt = 0; p.oreb = 0; p.dreb = 0;
@@ -695,6 +850,7 @@ if (saved) {
 players = players.map((p,i) => ({
   ...p, id: p.id ?? i+1,
   quarterMinutes: Array.isArray(p.quarterMinutes) ? p.quarterMinutes : [0,0,0,0],
+  stints: Array.isArray(p.stints) ? p.stints : [], activeStint: p.activeStint || null,
   ftm: p.ftm || 0, fta: p.fta || 0, shots: p.shots || []
 }));
 
