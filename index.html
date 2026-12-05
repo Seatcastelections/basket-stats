@@ -164,6 +164,32 @@ justify-content: center;
   </div>
 </div>
 
+<!-- Automatically calculated advanced stats -->
+<div class="mt-6 bg-gray-800 p-4 rounded-lg shadow">
+  <div class="flex flex-wrap justify-between items-center gap-2 mb-3 border-b border-gray-700 pb-2">
+    <h2 class="text-lg font-bold">Advanced Stats — Automatically Calculated</h2>
+    <span class="text-xs text-gray-400">Updates whenever you log or edit stats.</span>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm text-left border-collapse">
+      <thead class="bg-gray-700 text-gray-300"><tr>
+        <th class="p-2 border border-gray-600">Player</th>
+        <th class="p-2 border border-gray-600">FG%</th>
+        <th class="p-2 border border-gray-600">2P%</th>
+        <th class="p-2 border border-gray-600">3P%</th>
+        <th class="p-2 border border-gray-600">FT%</th>
+        <th class="p-2 border border-gray-600">eFG%</th>
+        <th class="p-2 border border-gray-600">TS%</th>
+        <th class="p-2 border border-gray-600">REB</th>
+        <th class="p-2 border border-gray-600">AST/TO</th>
+        <th class="p-2 border border-gray-600">EFF</th>
+      </tr></thead>
+      <tbody id="advancedStatsBody"></tbody>
+    </table>
+  </div>
+  <p class="text-xs text-gray-400 mt-3">eFG% adjusts for the extra value of 3-pointers. TS% accounts for field goals and free throws. EFF is a simple box-score efficiency estimate, not the official NBA Efficiency or PER formula.</p>
+</div>
+
 <!-- Saved team roster -->
 <div class="mt-6 bg-gray-800 p-4 rounded-lg shadow">
   <h2 class="text-lg font-bold mb-3 border-b border-gray-700 pb-2">Team Roster</h2>
@@ -269,6 +295,7 @@ renderShots();
 renderMinutes();
 renderPasses();
 renderFreeThrows();
+renderAdvancedStats();
 renderTeamList();
 }
 
@@ -340,6 +367,39 @@ function logFreeThrow(made) {
   if (made) { p.ftm = (p.ftm || 0) + 1; p.pts += 1; }
   render();
 }
+function pct(made, attempted) {
+  return attempted > 0 ? (100 * made / attempted).toFixed(1) + '%' : '—';
+}
+function renderAdvancedStats() {
+  const body = document.getElementById('advancedStatsBody');
+  if (!body) return;
+  body.innerHTML = players.map(p => {
+    const fgm = Number(p.fgm) || 0, fga = Number(p.fga) || 0;
+    const tpm = Number(p.tpm) || 0, tpa = Number(p.tpa) || 0;
+    const ftm = Number(p.ftm) || 0, fta = Number(p.fta) || 0;
+    const pts = 2 * (fgm - tpm) + 3 * tpm + ftm;
+    const reb = (Number(p.oreb) || 0) + (Number(p.dreb) || 0);
+    const ast = Number(p.ast) || 0, to = Number(p.to) || 0;
+    const efg = fga > 0 ? pct(fgm + 0.5 * tpm, fga) : '—';
+    const tsDenom = 2 * (fga + 0.44 * fta);
+    const ts = tsDenom > 0 ? (100 * pts / tsDenom).toFixed(1) + '%' : '—';
+    const eff = pts + reb + ast + (Number(p.stl)||0) + (Number(p.blk)||0)
+      - (fga - fgm) - (fta - ftm) - to;
+    return `<tr>
+      <td class="p-2 border border-gray-700 font-medium">#${p.num} ${p.name}</td>
+      <td class="p-2 border border-gray-700">${pct(fgm,fga)}</td>
+      <td class="p-2 border border-gray-700">${pct(fgm-tpm,fga-tpa)}</td>
+      <td class="p-2 border border-gray-700">${pct(tpm,tpa)}</td>
+      <td class="p-2 border border-gray-700">${pct(ftm,fta)}</td>
+      <td class="p-2 border border-gray-700">${efg}</td>
+      <td class="p-2 border border-gray-700">${ts}</td>
+      <td class="p-2 border border-gray-700">${reb}</td>
+      <td class="p-2 border border-gray-700">${to > 0 ? (ast/to).toFixed(2) : (ast > 0 ? ast.toFixed(2) : '—')}</td>
+      <td class="p-2 border border-gray-700">${eff}</td>
+    </tr>`;
+  }).join('');
+}
+
 function renderTeamList() {
   const select = document.getElementById('savedTeams');
   if (!select) return;
@@ -397,8 +457,8 @@ function updatePlayerStat(id, key, val) {
 const p = players.find(x => x.id === id);
 if (p) {
 p[key] = val;
-const twoptMakes = Math.max(0, p.fgm - p.tpm);
-p.pts = (twoptMakes * 2) + (p.tpm * 3);
+const twoptMakes = Math.max(0, (Number(p.fgm) || 0) - (Number(p.tpm) || 0));
+p.pts = (twoptMakes * 2) + ((Number(p.tpm) || 0) * 3) + (Number(p.ftm) || 0);
 render();
 }
 }
