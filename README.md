@@ -1,8 +1,4 @@
 
-Aaron Asch <30aasch@kidsrsu.org>
-7:43 PM (0 minutes ago)
-to me
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
